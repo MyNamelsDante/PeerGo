@@ -12,15 +12,21 @@ declare module 'fastify' {
 }
 
 const VALIDADE = '7d';
+// Fixar o algoritmo impede que alguém mande um token "assinado" de outro jeito
+const ALGORITMO = 'HS256';
 
 export function gerarToken(usuarioId: number): string {
-  return jwt.sign({}, config.jwtSegredo, { subject: String(usuarioId), expiresIn: VALIDADE });
+  return jwt.sign({}, config.jwtSegredo, {
+    subject: String(usuarioId),
+    expiresIn: VALIDADE,
+    algorithm: ALGORITMO,
+  });
 }
 
 // Devolve o id do usuário dono do token, ou null se o token for inválido/vencido
 export function lerToken(token: string): number | null {
   try {
-    const conteudo = jwt.verify(token, config.jwtSegredo);
+    const conteudo = jwt.verify(token, config.jwtSegredo, { algorithms: [ALGORITMO] });
     if (typeof conteudo === 'string' || !conteudo.sub) return null;
     const id = Number(conteudo.sub);
     return Number.isInteger(id) && id > 0 ? id : null;

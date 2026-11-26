@@ -1,3 +1,4 @@
+import rateLimit from '@fastify/rate-limit';
 import Fastify from 'fastify';
 import { z, ZodError } from 'zod';
 
@@ -21,6 +22,10 @@ export function criarApp() {
   // Para conferir se a API está no ar
   app.get('/saude', async () => ({ ok: true }));
 
+  // Limite de tentativas: desligado por padrão, ligado só nas rotas que pedem
+  // (ex.: login), com { config: { rateLimit: ... } }
+  app.register(rateLimit, { global: false });
+
   app.register(rotasAuth);
 
   // Toda resposta de erro sai no formato { erro: "mensagem" }
@@ -40,6 +45,10 @@ export function criarApp() {
         (detalhe.constraint && MENSAGENS_DO_BANCO[detalhe.constraint]) ||
         (detalhe.code === '23505' ? 'Esse registro já existe.' : 'Dados inválidos.');
       return reply.status(detalhe.code === '23505' ? 409 : 400).send({ erro: mensagem });
+    }
+
+    if (detalhe.statusCode === 429) {
+      return reply.status(429).send({ erro: 'Muitas tentativas. Espere um minuto e tente de novo.' });
     }
 
     // Erros do próprio Fastify (ex.: JSON mal formatado)

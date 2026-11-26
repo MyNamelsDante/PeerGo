@@ -43,11 +43,19 @@ function dataDaquiA(dias: number): string {
   return `${d.getFullYear()}-${mes}-${dia}`;
 }
 
-// Aceita "80", "80,50", "80.50" e "1.200,00"
+// Aceita "80", "80,50", "80.50", "1.200" e "1.200,00"
 function lerValor(texto: string): number {
   const limpo = texto.replace(/[^\d,.]/g, '');
-  const normalizado = limpo.includes(',') ? limpo.replace(/\./g, '').replace(',', '.') : limpo;
-  return Number(normalizado);
+  // Com vírgula, ela é o decimal e os pontos são milhar: "1.200,50"
+  if (limpo.includes(',')) {
+    return Number(limpo.replace(/\./g, '').replace(',', '.'));
+  }
+  // Sem vírgula, ponto seguido de 3 dígitos é milhar: "1.200" = 1200
+  if (/^\d{1,3}(\.\d{3})+$/.test(limpo)) {
+    return Number(limpo.replace(/\./g, ''));
+  }
+  // Senão, o ponto é o decimal: "80.50"
+  return Number(limpo);
 }
 
 type Erros = Partial<Record<'titulo' | 'categoria' | 'descricao' | 'valor' | 'bairro' | 'prazo', string>>;

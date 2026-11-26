@@ -10,6 +10,9 @@ import { ErroApi } from '../erros.js';
 const DOMINIO_INSTITUCIONAL = '@unochapeco.edu.br';
 const CUSTO_BCRYPT = 10;
 
+// Contra quem tenta adivinhar senhas: no máximo 10 pedidos por minuto por IP
+const LIMITE_TENTATIVAS = { rateLimit: { max: 10, timeWindow: '1 minute' } };
+
 // Mesmas regras da tela de cadastro do app
 const esquemaCadastro = z.object({
   nome: z
@@ -60,7 +63,7 @@ const HASH_FALSO = bcrypt.hashSync('senha-que-ninguem-usa', CUSTO_BCRYPT);
 
 export async function rotasAuth(app: FastifyInstance) {
   // POST /auth/cadastro  { nome, curso, email, senha, telefone? }  ->  201 { token, usuario }
-  app.post('/auth/cadastro', async (request, reply) => {
+  app.post('/auth/cadastro', { config: LIMITE_TENTATIVAS }, async (request, reply) => {
     const dados = esquemaCadastro.parse(request.body);
     const senhaHash = await bcrypt.hash(dados.senha, CUSTO_BCRYPT);
 
@@ -76,7 +79,7 @@ export async function rotasAuth(app: FastifyInstance) {
   });
 
   // POST /auth/login  { email, senha }  ->  200 { token, usuario }
-  app.post('/auth/login', async request => {
+  app.post('/auth/login', { config: LIMITE_TENTATIVAS }, async request => {
     const { email, senha } = esquemaLogin.parse(request.body);
 
     const { rows } = await db.query<LinhaUsuario>(
