@@ -41,14 +41,24 @@ As rotas seguem o contrato de `../database/API.md`.
 
 ## Testar as rotas sem o app
 
-```bash
-curl -X POST http://localhost:3333/auth/login -H "Content-Type: application/json" -d "{\"email\":\"aluno@unochapeco.edu.br\",\"senha\":\"1234\"}"
+No PowerShell do Windows:
+
+```powershell
+$r = Invoke-RestMethod -Method Post -Uri http://localhost:3333/auth/login -ContentType "application/json" -Body '{"email":"aluno@unochapeco.edu.br","senha":"1234"}'
+$r
 ```
 
 A resposta traz um `token`. Para rotas que exigem login, envie o cabeçalho
 `Authorization: Bearer <token>`:
 
+```powershell
+Invoke-RestMethod -Uri http://localhost:3333/auth/eu -Headers @{ Authorization = "Bearer $($r.token)" }
+```
+
+No macOS/Linux (ou no Git Bash):
+
 ```bash
+curl -X POST http://localhost:3333/auth/login -H "Content-Type: application/json" -d '{"email":"aluno@unochapeco.edu.br","senha":"1234"}'
 curl http://localhost:3333/auth/eu -H "Authorization: Bearer COLE_O_TOKEN_AQUI"
 ```
 

@@ -3,6 +3,10 @@
 -- Rode depois do schema.sql. Todas as contas têm a senha 1234.
 -- =============================================================================
 
+-- O arquivo está em UTF-8. Sem isto, o psql do Windows lê na codificação do
+-- console e grava acentos errados (ex.: "AcadÃªmico").
+SET client_encoding = 'UTF8';
+
 -- crypt()/gen_salt() geram hash bcrypt ($2a$), o mesmo formato das bibliotecas
 -- bcrypt de Node/Python, então o back consegue conferir essas senhas.
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

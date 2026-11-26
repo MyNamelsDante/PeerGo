@@ -1,56 +1,296 @@
-# Welcome to your Expo app 👋
+# PeerGo
 
-This is an [Expo](https://expo.dev) project created with [`create-expo-app`](https://www.npmjs.com/package/create-expo-app).
+Aplicativo de "bicos" entre estudantes universitários. Quem precisa de uma ajuda
+pontual publica um bico; quem quer uma renda extra nas horas livres se candidata.
+O acesso é restrito ao e-mail institucional (`@unochapeco.edu.br`), formando uma
+rede de confiança dentro da universidade.
 
-## Get started
+O nome vem de *peer-to-peer* (de par para par): estudantes trocando serviços,
+tempo e renda entre si.
 
-1. Install dependencies
+> Projeto da disciplina **Desenvolvimento para Dispositivos Móveis**.
 
-   ```bash
-   npm install
-   ```
+## Perfis de usuário
 
-2. Start the app
+- **Contratante:** tem uma demanda pontual e pouco tempo livre. Publica o bico e
+  escolhe quem vai fazer.
+- **Prestador:** busca horários flexíveis para ganhar uma renda extra entre as aulas.
+- **Administrador:** monitora a plataforma e cuida da segurança da comunidade
+  (previsto no banco, ainda sem telas).
 
-   ```bash
-   npx expo start
-   ```
+## Funcionalidades
 
-In the output, you'll find options to open the app in a
+| Funcionalidade | App | Back-end |
+|---|---|---|
+| Cadastro e login com e-mail institucional | ✅ | ✅ |
+| Abrir o app já logado | ✅ | ✅ |
+| Mural de bicos com filtro por categoria | ✅ | ⏳ |
+| Publicar bico (com bairro pela localização) | ✅ | ⏳ |
+| Detalhes do bico e "Tenho Interesse" | ✅ | ⏳ |
+| Contratante aceita um interessado | ✅ | ⏳ |
+| Chat entre contratante e prestador | ✅ | ⏳ |
+| Perfil com estrelas e histórico | ✅ | ⏳ |
+| Concluir serviço e avaliar | ❌ | ❌ |
 
-- [development build](https://docs.expo.dev/develop/development-builds/introduction/)
-- [Android emulator](https://docs.expo.dev/workflow/android-studio-emulator/)
-- [iOS simulator](https://docs.expo.dev/workflow/ios-simulator/)
-- [Expo Go](https://expo.dev/go), a limited sandbox for trying out app development with Expo
+✅ pronto · ⏳ descrito em [`database/API.md`](database/API.md), falta implementar · ❌ não feito
 
-You can start developing by editing the files inside the **app** directory. This project uses [file-based routing](https://docs.expo.dev/router/introduction).
+**Importante:** hoje o app ainda funciona **com dados simulados**, salvos no próprio
+aparelho. Ele ainda não conversa com o back-end. Veja
+[Dados simulados × API](#dados-simulados--api).
 
-## Get a fresh project
+### Regra de privacidade (LGPD)
 
-When you're ready, run:
+O contato (e-mail e telefone) de um estudante só fica visível para o outro depois que
+o contratante aceita o interesse. Antes disso, cada um vê apenas o perfil público
+(nome, curso, estrelas e histórico).
 
-```bash
-npm run reset-project
+## Tecnologias
+
+| Parte | Tecnologia |
+|---|---|
+| App | React Native + [Expo](https://expo.dev) (SDK 57), Expo Router, TypeScript |
+| Back-end | Node.js + TypeScript + [Fastify](https://fastify.dev) |
+| Banco | PostgreSQL |
+| Login | JWT + senha com bcrypt |
+
+## Passo a passo: do zero até o app rodando
+
+Para quem baixa o projeto numa pasta vazia. Os comandos são para o **PowerShell do
+Windows**. No macOS/Linux, os equivalentes estão indicados.
+
+### Passo 0 — Instalar os programas (só uma vez por computador)
+
+| Programa | Versão | Onde baixar |
+|---|---|---|
+| Git | qualquer recente | https://git-scm.com/downloads |
+| Node.js | 20.6 ou mais novo (recomendado: LTS) | https://nodejs.org |
+| PostgreSQL | 15 ou mais novo | https://www.postgresql.org/download/ |
+| Android Studio | recente | https://developer.android.com/studio |
+
+- Na instalação do **PostgreSQL**, anote a **senha do usuário `postgres`**. Ela é pedida
+  nos passos 3 e 4.
+- No **Android Studio**, abra o programa uma vez e deixe ele baixar o Android SDK. Depois,
+  em **Device Manager**, crie um emulador (qualquer celular com Android recente).
+
+Para conferir se ficou tudo instalado, abra um PowerShell novo e rode:
+
+```powershell
+git --version
+node -v
+npm -v
 ```
 
-This command will move the starter code to the **app-example** directory and create a blank **app** directory where you can start developing.
+### Passo 1 — Baixar o projeto
 
-### Other setup steps
+```powershell
+git clone https://github.com/MyNamelsDante/PeerGo.git
+cd PeerGo
+git checkout feat/mural-bicos-chat
+```
 
-- To set up ESLint for linting, run `npx expo lint`, or follow our guide on ["Using ESLint and Prettier"](https://docs.expo.dev/guides/using-eslint/)
-- If you'd like to set up unit testing, follow our guide on ["Unit Testing with Jest"](https://docs.expo.dev/develop/unit-testing/)
-- Learn more about the TypeScript setup in this template in our guide on ["Using TypeScript"](https://docs.expo.dev/guides/typescript/)
+O código atual está na branch `feat/mural-bicos-chat`. A `main` ainda tem a versão antiga.
 
-## Learn more
+### Passo 2 — Instalar as dependências
 
-To learn more about developing your project with Expo, look at the following resources:
+São duas instalações: uma para o app (pasta principal) e outra para o back-end.
 
-- [Expo documentation](https://docs.expo.dev/): Learn fundamentals, or go into advanced topics with our [guides](https://docs.expo.dev/guides).
-- [Learn Expo tutorial](https://docs.expo.dev/tutorial/introduction/): Follow a step-by-step tutorial where you'll create a project that runs on Android, iOS, and the web.
+```powershell
+npm install
+cd backend
+npm install
+cd ..
+```
 
-## Join the community
+### Passo 3 — Criar o banco de dados
 
-Join our community of developers creating universal apps.
+Confira se o serviço do PostgreSQL está ligado: no Windows, abra **Serviços**
+(`services.msc`) e procure por `postgresql-x64-17` (o número muda com a versão).
+Ele precisa estar como **Em execução**.
 
-- [Expo on GitHub](https://github.com/expo/expo): View our open source platform and contribute.
-- [Discord community](https://chat.expo.dev): Chat with Expo users and ask questions.
+Depois, ainda na pasta `PeerGo`, rode os três comandos. Cada um pede a senha do `postgres`:
+
+```powershell
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -c "CREATE DATABASE peergo"
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -d peergo -f database/schema.sql
+& "C:\Program Files\PostgreSQL\17\bin\psql.exe" -U postgres -d peergo -f database/seed.sql
+```
+
+- Troque o `17` pela sua versão do PostgreSQL, se for outra.
+- No macOS/Linux (ou se o `psql` já estiver no PATH), use só `psql` no lugar do caminho.
+- O `schema.sql` **apaga e recria** todas as tabelas. Use só em banco de desenvolvimento.
+
+### Passo 4 — Configurar o back-end
+
+Crie o arquivo de configuração a partir do modelo:
+
+```powershell
+copy backend\.env.example backend\.env
+```
+
+(no macOS/Linux: `cp backend/.env.example backend/.env`)
+
+Gere um segredo para os tokens de login:
+
+```powershell
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+
+Abra o arquivo para editar:
+
+```powershell
+notepad backend\.env
+```
+
+E troque duas coisas:
+
+1. Em `DATABASE_URL`, substitua `SUA_SENHA_AQUI` pela senha do `postgres`.
+2. Em `JWT_SEGREDO`, cole o texto gerado pelo comando acima.
+
+Salve e feche. O `.env` fica só no seu computador: ele não vai para o git.
+
+### Passo 5 — Ligar o back-end
+
+```powershell
+cd backend
+npm run dev
+```
+
+Deixe esse terminal aberto. Para conferir, abra http://localhost:3333/saude no navegador:
+precisa aparecer `{"ok":true}`.
+
+Para testar o login, num **segundo terminal**:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:3333/auth/login -ContentType "application/json" -Body '{"email":"aluno@unochapeco.edu.br","senha":"1234"}'
+```
+
+A resposta deve trazer um `token` e os dados do usuário.
+
+### Passo 6 — Rodar o app no emulador
+
+1. No Android Studio, em **Device Manager**, ligue o emulador e espere ele terminar de abrir.
+2. Num terminal novo, na pasta `PeerGo`:
+
+```powershell
+npm run android
+```
+
+Na primeira vez demora vários minutos: ele compila o app e instala no emulador. Quando
+terminar, o PeerGo abre sozinho.
+
+3. Entre com `aluno@unochapeco.edu.br` e senha `1234`.
+
+O `npm run android` só é necessário na primeira vez e quando mudar uma biblioteca nativa ou
+uma permissão no `app.json`. Nos outros dias, com o app já instalado no emulador, basta:
+
+```powershell
+npx expo start
+```
+
+e apertar `a` no terminal para abrir no Android.
+
+### No dia a dia
+
+| O que | Onde | Comando |
+|---|---|---|
+| Atualizar o código | `PeerGo` | `git pull` |
+| Ligar o back-end | `PeerGo\backend` | `npm run dev` |
+| Ligar o app | `PeerGo` | `npx expo start` |
+
+Depois de um `git pull`, se o `package.json` mudou, rode `npm install` de novo (na raiz e/ou
+em `backend`).
+
+### Deu erro?
+
+| Mensagem | O que fazer |
+|---|---|
+| `psql` não é reconhecido | Use o caminho completo do Passo 3. |
+| `connection refused` ou `ECONNREFUSED` na porta 5432 | O serviço do PostgreSQL está parado. Ligue em `services.msc`. |
+| `password authentication failed` | A senha do `postgres` no comando ou no `.env` está errada. |
+| `database "peergo" already exists` | O banco já foi criado. Pule o primeiro comando do Passo 3. |
+| `Falta a variável ... no arquivo .env` | O `backend\.env` não existe ou está incompleto (Passo 4). |
+| `O JWT_SEGREDO do .env é fraco` | Gere um segredo com o comando do Passo 4 e cole no `.env`. |
+| `Não consegui conectar no PostgreSQL` | Confira o `DATABASE_URL` do `.env` e se o serviço está ligado. |
+| `SDK location not found` ou erro de Java no `npm run android` | Abra o Android Studio uma vez para ele instalar o SDK e tente de novo. |
+| `No Android connected device found` | Ligue o emulador antes do `npm run android`. |
+| App abre, mas fica com tela branca ou erro de módulo | Rode `npm run android` de novo (biblioteca nativa nova). |
+
+### Contas de teste
+
+| E-mail | Senha | Observação |
+|---|---|---|
+| `aluno@unochapeco.edu.br` | `1234` | contratante de "Ajuda para montar móveis", que tem 2 interessados |
+| `mariana@unochapeco.edu.br` | `1234` | só no banco (o app simulado aceita apenas a primeira conta) |
+| `lucas@unochapeco.edu.br` | `1234` | só no banco |
+| `ana@unochapeco.edu.br` | `1234` | só no banco |
+
+## Dados simulados × API
+
+Todas as telas falam com o "mundo de fora" através de três arquivos:
+
+| Arquivo | Funções |
+|---|---|
+| `src/services/auth.ts` | `login`, `cadastrar`, `obterSessao`, `logout` |
+| `src/services/bicos.ts` | listar, criar e ver bicos; interesses; perfis e histórico |
+| `src/services/chat.ts` | conversas e mensagens |
+
+Hoje essas funções leem e gravam no armazenamento do aparelho (AsyncStorage), com os
+exemplos de `src/services/mock/dados.ts`. Para ligar o app ao back-end, troque o corpo
+de cada função por uma chamada `fetch` para a rota correspondente em
+[`database/API.md`](database/API.md). As telas não precisam mudar.
+
+No emulador Android, o endereço da API é `http://10.0.2.2:3333` (e não `localhost`).
+
+## Estrutura do projeto
+
+```
+peergo/
+├── src/                     app
+│   ├── app/                 telas (cada arquivo é uma rota do Expo Router)
+│   │   ├── (auth)/          login e cadastro
+│   │   ├── (tabs)/          abas: home, criar, chat e perfil
+│   │   ├── bico/[id].tsx    detalhes do bico
+│   │   └── usuario/[id].tsx perfil público
+│   ├── components/
+│   │   ├── atoms/           peças básicas: Button, Input, Label, Fundo...
+│   │   └── molecules/       peças compostas: BicoCard, ListaInteressados...
+│   ├── services/            comunicação com dados (hoje simulados) e recursos do aparelho
+│   ├── constants/           categorias
+│   ├── theme/               cores, espaçamentos e fontes
+│   ├── types/               tipos compartilhados (Bico, Conversa, PerfilPublico...)
+│   └── utils/               formatação de moeda e datas
+├── backend/                 API em Node + Fastify (tem README próprio)
+├── database/
+│   ├── schema.sql           tabelas e regras
+│   ├── seed.sql             dados de exemplo
+│   └── API.md               contrato entre o app e o back-end
+├── assets/                  ícones e imagens
+├── app.json                 configuração do Expo (nome, permissões, plugins)
+└── AGENTS.md                regras do projeto para assistentes de código
+```
+
+## Comandos úteis
+
+| Onde | Comando | Para quê |
+|---|---|---|
+| raiz | `npx expo start` | inicia o app |
+| raiz | `npm run android` | gera e instala o build de desenvolvimento |
+| raiz | `npx tsc --noEmit` | confere os tipos do app |
+| raiz | `npx expo lint` | confere o estilo do código do app |
+| raiz | `npx expo install <pacote>` | instala biblioteca compatível com o SDK (use no lugar de `npm install`) |
+| `backend/` | `npm run dev` | roda a API |
+| `backend/` | `npm run typecheck` | confere os tipos do back-end |
+
+A pasta `example/` é sobra do modelo do Expo e não faz parte do app. Os erros de tipo
+que aparecem nela podem ser ignorados.
+
+## Próximos passos
+
+1. Implementar no back-end as rotas de bicos, interesses, chat e perfis
+   (`database/API.md`).
+2. Ligar o app à API, trocando os serviços simulados, e tratar o token vencido (401 → login).
+3. Concluir serviço e avaliar com estrelas.
+4. Aplicar o fundo em degradê nas telas que faltam (detalhes, perfil público e chat).
+5. Decidir as categorias finais (as do Figma são diferentes das atuais).
+6. Antes da entrega: remover a seção "Recursos do aparelho (teste)" do Perfil e trocar o
+   pacote Android `com.anonymous.peergo`.

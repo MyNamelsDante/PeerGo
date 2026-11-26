@@ -9,6 +9,10 @@
 -- O script apaga e recria tudo: rode só em banco de desenvolvimento.
 -- =============================================================================
 
+-- O arquivo está em UTF-8. Sem isto, o psql do Windows lê na codificação do
+-- console e grava acentos errados (ex.: "AcadÃªmico").
+SET client_encoding = 'UTF8';
+
 DROP VIEW IF EXISTS perfis_publicos;
 DROP TABLE IF EXISTS avaliacoes, mensagens, conversas, interesses, bicos, categorias, usuarios CASCADE;
 DROP FUNCTION IF EXISTS checar_interesse() CASCADE;
