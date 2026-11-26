@@ -18,10 +18,10 @@ INSERT INTO categorias (id, nome, cor, ordem) VALUES
   ('outros',     'Outros',     '#ECEFF3', 6);
 
 INSERT INTO usuarios (id, nome, email, senha_hash, curso, telefone) VALUES
-  (1, 'Aluno Teste',   'aluno@unochapeco.edu.br',   crypt('1234', gen_salt('bf')), 'Ciência da Computação', '(49) 99999-0001'),
-  (2, 'Mariana Souza', 'mariana@unochapeco.edu.br', crypt('1234', gen_salt('bf')), 'Direito',               '(49) 99999-0002'),
-  (3, 'Lucas Pereira', 'lucas@unochapeco.edu.br',   crypt('1234', gen_salt('bf')), 'Medicina Veterinária',  '(49) 99999-0003'),
-  (4, 'Ana Ribeiro',   'ana@unochapeco.edu.br',     crypt('1234', gen_salt('bf')), 'Design',                '(49) 99999-0004');
+  (1, 'Aluno Teste',   'aluno@unochapeco.edu.br',   crypt('1234', gen_salt('bf', 10)), 'Ciência da Computação', '(49) 99999-0001'),
+  (2, 'Mariana Souza', 'mariana@unochapeco.edu.br', crypt('1234', gen_salt('bf', 10)), 'Direito',               '(49) 99999-0002'),
+  (3, 'Lucas Pereira', 'lucas@unochapeco.edu.br',   crypt('1234', gen_salt('bf', 10)), 'Medicina Veterinária',  '(49) 99999-0003'),
+  (4, 'Ana Ribeiro',   'ana@unochapeco.edu.br',     crypt('1234', gen_salt('bf', 10)), 'Design',                '(49) 99999-0004');
 
 INSERT INTO bicos (id, titulo, descricao, categoria_id, valor, bairro, prazo, contratante_id, prestador_id, status, criado_em, concluido_em) VALUES
   (1, 'Formatar TCC nas normas ABNT',
