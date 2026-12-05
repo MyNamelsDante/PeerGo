@@ -24,19 +24,19 @@ tempo e renda entre si.
 |---|---|---|
 | Cadastro e login com e-mail institucional | ✅ | ✅ |
 | Abrir o app já logado | ✅ | ✅ |
-| Mural de bicos com filtro por categoria | ✅ | ⏳ |
-| Publicar bico (com bairro pela localização) | ✅ | ⏳ |
-| Detalhes do bico e "Tenho Interesse" | ✅ | ⏳ |
-| Contratante aceita um interessado | ✅ | ⏳ |
+| Mural de bicos com filtro por categoria | ✅ | ✅ |
+| Publicar bico (com bairro pela localização) | ✅ | ✅ |
+| Detalhes do bico e "Tenho Interesse" | ✅ | ✅ |
+| Contratante aceita um interessado | ✅ | ✅ |
 | Chat entre contratante e prestador | ✅ | ⏳ |
-| Perfil com estrelas e histórico | ✅ | ⏳ |
+| Perfil com estrelas e histórico | ✅ | ✅ |
 | Concluir serviço e avaliar | ❌ | ❌ |
 
 ✅ pronto · ⏳ descrito em [`database/API.md`](database/API.md), falta implementar · ❌ não feito
 
-**Importante:** o login, o cadastro e a sessão já usam o back-end. O resto do app
-(bicos, interesses, perfis e chat) ainda funciona **com dados simulados**, salvos no
-próprio aparelho. Veja [Dados simulados × API](#dados-simulados--api).
+**Importante:** login, bicos, interesses e perfis já usam o back-end. Só o **chat**
+ainda funciona com dados simulados, salvos no próprio aparelho. Veja
+[Dados simulados × API](#dados-simulados--api).
 
 ### Regra de privacidade (LGPD)
 
@@ -236,9 +236,9 @@ Todas as telas falam com o "mundo de fora" através de três arquivos:
 | `src/services/bicos.ts` | listar, criar e ver bicos; interesses; perfis e histórico |
 | `src/services/chat.ts` | conversas e mensagens |
 
-O `auth.ts` já chama a API. Os outros dois ainda leem e gravam no armazenamento do
-aparelho (AsyncStorage), com os exemplos de `src/services/mock/dados.ts`. Para ligá-los
-ao back-end, troque o corpo de cada função por uma chamada `api()` (de
+O `auth.ts` e o `bicos.ts` já chamam a API. O `chat.ts` ainda lê e grava no
+armazenamento do aparelho (AsyncStorage), com conversas de exemplo. Para ligá-lo ao
+back-end, troque o corpo de cada função por uma chamada `api()` (de
 `src/services/api.ts`) para a rota correspondente em [`database/API.md`](database/API.md).
 As telas não precisam mudar.
 
@@ -262,7 +262,7 @@ peergo/
 │   ├── components/
 │   │   ├── atoms/           peças básicas: Button, Input, Label, Fundo...
 │   │   └── molecules/       peças compostas: BicoCard, ListaInteressados...
-│   ├── services/            comunicação com dados (hoje simulados) e recursos do aparelho
+│   ├── services/            chamadas à API (o chat ainda é simulado) e recursos do aparelho
 │   ├── constants/           categorias
 │   ├── theme/               cores, espaçamentos e fontes
 │   ├── types/               tipos compartilhados (Bico, Conversa, PerfilPublico...)
@@ -294,9 +294,9 @@ que aparecem nela podem ser ignorados.
 
 ## Próximos passos
 
-1. Implementar no back-end as rotas de bicos, interesses, chat e perfis
-   (`database/API.md`).
-2. Ligar o app à API, trocando os serviços simulados, e tratar o token vencido (401 → login).
+1. Implementar no back-end as rotas do chat (`database/API.md`) e ligar o `chat.ts` a elas.
+   Até lá, a conversa criada ao aceitar um interessado ainda não abre no chat do app.
+2. Rota de contato (`GET /usuarios/:id/contato`) e categorias vindas do banco (`GET /categorias`).
 3. Concluir serviço e avaliar com estrelas.
 4. Aplicar o fundo em degradê nas telas que faltam (detalhes, perfil público e chat).
 5. Decidir as categorias finais (as do Figma são diferentes das atuais).

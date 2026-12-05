@@ -4,14 +4,15 @@
 import type { Conversa, Mensagem } from '../types';
 import { obterLocal, salvarLocal } from './storage';
 
-const CHAVE_CONVERSAS = 'mock_conversas';
+// v2: ids dos bicos iguais aos do banco (database/seed.sql), que o app agora lê da API
+const CHAVE_CONVERSAS = 'mock_conversas_v2';
 const TAMANHO_MAXIMO_MENSAGEM = 500;
 
 // Conversas de exemplo: a 1 (Aluno Teste) com a Mariana e a 2 com a Ana
 const CONVERSAS_MOCK: Conversa[] = [
   {
     id: 'c1',
-    bicoId: 'b1',
+    bicoId: '1',
     participantes: [2, 1],
     mensagens: [
       {
@@ -30,7 +31,7 @@ const CONVERSAS_MOCK: Conversa[] = [
   },
   {
     id: 'c2',
-    bicoId: 'b2',
+    bicoId: '2',
     participantes: [4, 1],
     mensagens: [
       {

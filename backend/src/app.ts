@@ -4,6 +4,8 @@ import { z, ZodError } from 'zod';
 
 import { ErroApi } from './erros.js';
 import { rotasAuth } from './rotas/auth.js';
+import { rotasBicos } from './rotas/bicos.js';
+import { rotasUsuarios } from './rotas/usuarios.js';
 
 // Mensagens de validação do zod em português
 z.config(z.locales.pt());
@@ -27,6 +29,8 @@ export function criarApp() {
   app.register(rateLimit, { global: false });
 
   app.register(rotasAuth);
+  app.register(rotasBicos);
+  app.register(rotasUsuarios);
 
   // Toda resposta de erro sai no formato { erro: "mensagem" }
   app.setErrorHandler((erro, request, reply) => {
