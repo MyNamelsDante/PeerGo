@@ -28,15 +28,14 @@ tempo e renda entre si.
 | Publicar bico (com bairro pela localização) | ✅ | ✅ |
 | Detalhes do bico e "Tenho Interesse" | ✅ | ✅ |
 | Contratante aceita um interessado | ✅ | ✅ |
-| Chat entre contratante e prestador | ✅ | ⏳ |
+| Chat entre contratante e prestador | ✅ | ✅ |
 | Perfil com estrelas e histórico | ✅ | ✅ |
 | Concluir serviço e avaliar | ❌ | ❌ |
 
 ✅ pronto · ⏳ descrito em [`database/API.md`](database/API.md), falta implementar · ❌ não feito
 
-**Importante:** login, bicos, interesses e perfis já usam o back-end. Só o **chat**
-ainda funciona com dados simulados, salvos no próprio aparelho. Veja
-[Dados simulados × API](#dados-simulados--api).
+**Importante:** o app inteiro usa o back-end, então ele precisa estar ligado (Passo 5).
+Veja [Como o app fala com a API](#como-o-app-fala-com-a-api).
 
 ### Regra de privacidade (LGPD)
 
@@ -226,7 +225,7 @@ em `backend`).
 
 O login precisa do back-end ligado (Passo 5).
 
-## Dados simulados × API
+## Como o app fala com a API
 
 Todas as telas falam com o "mundo de fora" através de três arquivos:
 
@@ -236,11 +235,8 @@ Todas as telas falam com o "mundo de fora" através de três arquivos:
 | `src/services/bicos.ts` | listar, criar e ver bicos; interesses; perfis e histórico |
 | `src/services/chat.ts` | conversas e mensagens |
 
-O `auth.ts` e o `bicos.ts` já chamam a API. O `chat.ts` ainda lê e grava no
-armazenamento do aparelho (AsyncStorage), com conversas de exemplo. Para ligá-lo ao
-back-end, troque o corpo de cada função por uma chamada `api()` (de
-`src/services/api.ts`) para a rota correspondente em [`database/API.md`](database/API.md).
-As telas não precisam mudar.
+Cada função chama a rota correspondente em [`database/API.md`](database/API.md) por
+meio do `api()`, de `src/services/api.ts`. As telas não sabem que existe uma API.
 
 O `api()` já envia o token de login e, se a API responder 401 (token vencido), apaga a
 sessão e leva o usuário para o login.
@@ -262,7 +258,7 @@ peergo/
 │   ├── components/
 │   │   ├── atoms/           peças básicas: Button, Input, Label, Fundo...
 │   │   └── molecules/       peças compostas: BicoCard, ListaInteressados...
-│   ├── services/            chamadas à API (o chat ainda é simulado) e recursos do aparelho
+│   ├── services/            chamadas à API e recursos do aparelho
 │   ├── constants/           categorias
 │   ├── theme/               cores, espaçamentos e fontes
 │   ├── types/               tipos compartilhados (Bico, Conversa, PerfilPublico...)
@@ -294,8 +290,7 @@ que aparecem nela podem ser ignorados.
 
 ## Próximos passos
 
-1. Implementar no back-end as rotas do chat (`database/API.md`) e ligar o `chat.ts` a elas.
-   Até lá, a conversa criada ao aceitar um interessado ainda não abre no chat do app.
+1. Chat em tempo real: hoje as mensagens novas só aparecem ao reabrir a conversa.
 2. Rota de contato (`GET /usuarios/:id/contato`) e categorias vindas do banco (`GET /categorias`).
 3. Concluir serviço e avaliar com estrelas.
 4. Aplicar o fundo em degradê nas telas que faltam (detalhes, perfil público e chat).
