@@ -2,8 +2,8 @@
 
 O banco está em `database/schema.sql`, e os dados de exemplo em `database/seed.sql`.
 Esta lista diz o que cada rota recebe e devolve. Cada rota corresponde a uma função
-que já existe no app (`src/services/*.ts`). Quando o back estiver pronto, basta
-trocar o corpo da função por um `fetch` para a rota indicada.
+do app (`src/services/*.ts`), que a chama pelo `api()` de `src/services/api.ts`.
+As rotas marcadas com *(novo)* ainda **não foram implementadas** no back-end.
 
 ## Convenções
 
@@ -13,8 +13,8 @@ trocar o corpo da função por um `fetch` para a rota indicada.
   da requisição.
 - **Nomes:** o banco usa `snake_case` (`contratante_id`), e o JSON usa `camelCase`
   (`contratanteId`), igual aos tipos de `src/types/index.ts`.
-- **Ids:** no banco são números. No app, `Bico.id` hoje é texto (`'b1'`). Ao ligar o
-  back, troque o tipo para `number` ou converta com `String(id)`.
+- **Ids:** no banco são números. A API devolve os ids de bico, conversa e mensagem
+  como texto (`"7"`), igual aos tipos do app, e os ids de usuário como número.
 - **Erros:** status HTTP + `{ "erro": "mensagem para mostrar ao usuário" }`.
   - `400` dado inválido · `401` sem login · `403` sem permissão · `404` não existe ·
     `409` conflito (ex.: e-mail já cadastrado, bico já tem prestador).
@@ -38,13 +38,14 @@ trocar o corpo da função por um `fetch` para a rota indicada.
 
 | Função no app | Rota | Quem pode | Resposta |
 |---|---|---|---|
-| `listarBicos({ categoria })` | `GET /bicos?categoria=pets` | logado | `Bico[]` só abertos, mais recentes primeiro |
+| `listarBicos({ categoria })` | `GET /bicos?categoria=pets` | logado | `Bico[]` só abertos e dentro do prazo, mais recentes primeiro |
 | `obterBico(id)` | `GET /bicos/:id` | logado | `Bico` |
 | `criarBico(dados)` | `POST /bicos` | logado | `201 Bico` |
 | `contarInteressados(id)` | `GET /bicos/:id` → campo `interessados` | logado | número |
 | `jaTemInteresse(id)` | `GET /bicos/:id` → campo `meuInteresse` | logado | `'pendente' \| 'aceito' \| 'recusado' \| null` |
-| `manifestarInteresse(id)` | `POST /bicos/:id/interesses` | logado, não pode ser o contratante | `201` |
-| `listarInteressados(id)` | `GET /bicos/:id/interessados` | só o contratante | `[{ usuarioId, status, perfil }]` |
+| `manifestarInteresse(id)` | `POST /bicos/:id/interesses` | logado, não pode ser o contratante, bico aberto e dentro do prazo | `201` (repetir não dá erro) |
+| `obterMeuInteresse(id)` | `GET /bicos/:id` → campo `meuInteresse` | logado | `'pendente' \| 'aceito' \| 'recusado' \| null` |
+| `listarInteressados(id)` | `GET /bicos/:id/interessados` | só o contratante | `[{ bicoId, usuarioId, status, criadoEm, perfil }]` |
 | `aceitarInteresse(id, usuarioId)` | `POST /bicos/:id/aceitar` `{ usuarioId }` | só o contratante, bico aberto | `200 { conversaId }` |
 | *(novo)* concluir | `POST /bicos/:id/concluir` | só o contratante, bico em andamento | `200 Bico` |
 | *(novo)* avaliar | `POST /bicos/:id/avaliacoes` `{ nota, comentario? }` | contratante ou prestador, bico concluído | `201` |
@@ -98,15 +99,16 @@ telefone de outra pessoa.
 
 - Só os dois participantes podem ver ou escrever na conversa. Para qualquer outra
   pessoa, responda `404`, não `403`, para não revelar que a conversa existe.
-- `criarConversa()` não vira rota: a conversa nasce dentro de `POST /bicos/:id/aceitar`.
-- Para a lista, vale devolver tudo pronto, numa resposta só:
-  `{ id, bicoTitulo, outro: { id, nome }, ultimaMensagem }`.
+- A conversa nasce dentro de `POST /bicos/:id/aceitar`; não há rota para criar uma.
+- `Conversa` = `{ id, bicoId, participantes: [contratanteId, prestadorId], mensagens }`.
+  Na lista (`GET /conversas`), `mensagens` traz só a última mensagem (ou fica vazio).
+- Mensagem: de 1 a 500 caracteres, sem espaços nas pontas.
 
 ## Categorias — `src/constants/categorias.ts`
 
 | Uso | Rota | Resposta |
 |---|---|---|
-| filtros e formulário | `GET /categorias` | `[{ id, nome, cor }]` ordenado por `ordem` |
+| *(novo)* filtros e formulário | `GET /categorias` | `[{ id, nome, cor }]` ordenado por `ordem` |
 
 Hoje as categorias estão fixas no app. Com essa rota, dá para mudar as categorias
 (por exemplo, para as do Figma) só no banco.

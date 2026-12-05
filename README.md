@@ -32,16 +32,18 @@ tempo e renda entre si.
 | Perfil com estrelas e histórico | ✅ | ✅ |
 | Concluir serviço e avaliar | ❌ | ❌ |
 
-✅ pronto · ⏳ descrito em [`database/API.md`](database/API.md), falta implementar · ❌ não feito
+✅ pronto · ❌ não feito
 
 **Importante:** o app inteiro usa o back-end, então ele precisa estar ligado (Passo 5).
 Veja [Como o app fala com a API](#como-o-app-fala-com-a-api).
 
 ### Regra de privacidade (LGPD)
 
-O contato (e-mail e telefone) de um estudante só fica visível para o outro depois que
-o contratante aceita o interesse. Antes disso, cada um vê apenas o perfil público
-(nome, curso, estrelas e histórico).
+O contato (e-mail e telefone) de um estudante só pode ficar visível para o outro depois
+que o contratante aceita o interesse. Antes disso, cada um vê apenas o perfil público
+(nome, curso, estrelas e histórico). A regra já está no banco (`contato_liberado()`),
+mas a rota de contato ainda não existe: hoje nenhuma tela mostra e-mail ou telefone, e
+a conversa acontece pelo chat do app.
 
 ## Tecnologias
 
@@ -65,11 +67,22 @@ Windows**. No macOS/Linux, os equivalentes estão indicados.
 | Node.js | 20.6 ou mais novo (recomendado: LTS) | https://nodejs.org |
 | PostgreSQL | 15 ou mais novo | https://www.postgresql.org/download/ |
 | Android Studio | recente | https://developer.android.com/studio |
+| JDK (Java) | **17** (não use 21 ou mais novo) | `winget install Microsoft.OpenJDK.17` |
 
 - Na instalação do **PostgreSQL**, anote a **senha do usuário `postgres`**. Ela é pedida
   nos passos 3 e 4.
 - No **Android Studio**, abra o programa uma vez e deixe ele baixar o Android SDK. Depois,
   em **Device Manager**, crie um emulador (qualquer celular com Android recente).
+- O build Android do React Native exige o **JDK 17**. Depois de instalar, aponte a variável
+  `JAVA_HOME` para ele (ex.: `C:\Program Files\Microsoft\jdk-17...`) e abra um terminal novo.
+  O `java -version` precisa mostrar 17.
+- No **Windows**, ative os caminhos longos (o build do Android usa pastas muito fundas).
+  Num PowerShell **como administrador**, rode o comando abaixo e reinicie o PC:
+
+  ```powershell
+  New-ItemProperty -Path "HKLM:\SYSTEM\CurrentControlSet\Control\FileSystem" -Name "LongPathsEnabled" -Value 1 -PropertyType DWORD -Force
+  ```
+- Deixe pelo menos **15 GB livres** no disco: o primeiro build do Android baixa muita coisa.
 
 Para conferir se ficou tudo instalado, abra um PowerShell novo e rode:
 
@@ -77,6 +90,7 @@ Para conferir se ficou tudo instalado, abra um PowerShell novo e rode:
 git --version
 node -v
 npm -v
+java -version
 ```
 
 ### Passo 1 — Baixar o projeto
@@ -84,10 +98,11 @@ npm -v
 ```powershell
 git clone https://github.com/MyNamelsDante/PeerGo.git
 cd PeerGo
-git checkout feat/mural-bicos-chat
 ```
 
-O código atual está na branch `feat/mural-bicos-chat`. A `main` ainda tem a versão antiga.
+Enquanto o [PR #1](https://github.com/MyNamelsDante/PeerGo/pull/1) não for mesclado, o
+código atual está na branch `feat/mural-bicos-chat`. Nesse caso, rode também
+`git checkout feat/mural-bicos-chat`. Depois do merge, a `main` já tem tudo.
 
 ### Passo 2 — Instalar as dependências
 
@@ -210,7 +225,10 @@ em `backend`).
 | `Falta a variável ... no arquivo .env` | O `backend\.env` não existe ou está incompleto (Passo 4). |
 | `O JWT_SEGREDO do .env é fraco` | Gere um segredo com o comando do Passo 4 e cole no `.env`. |
 | `Não consegui conectar no PostgreSQL` | Confira o `DATABASE_URL` do `.env` e se o serviço está ligado. |
-| `SDK location not found` ou erro de Java no `npm run android` | Abra o Android Studio uma vez para ele instalar o SDK e tente de novo. |
+| `SDK location not found` no `npm run android` | Abra o Android Studio uma vez para ele instalar o SDK. Se continuar, confira a variável `ANDROID_HOME` e abra um terminal novo. |
+| `A restricted method in java.lang.System has been called` | O Java é novo demais. Instale o JDK 17 e aponte o `JAVA_HOME` para ele (Passo 0). |
+| `The contents of the immutable workspace ... have been modified` | Caminhos longos desligados no Windows. Ative-os (Passo 0), reinicie e apague a pasta `%USERPROFILE%\.gradle\caches\<versão>\transforms`. |
+| `There is not enough space on the disk` ou o build trava | Libere espaço no disco (pelo menos 15 GB). |
 | `No Android connected device found` | Ligue o emulador antes do `npm run android`. |
 | App abre, mas fica com tela branca ou erro de módulo | Rode `npm run android` de novo (biblioteca nativa nova). |
 
@@ -284,9 +302,6 @@ peergo/
 | raiz | `npx expo install <pacote>` | instala biblioteca compatível com o SDK (use no lugar de `npm install`) |
 | `backend/` | `npm run dev` | roda a API |
 | `backend/` | `npm run typecheck` | confere os tipos do back-end |
-
-A pasta `example/` é sobra do modelo do Expo e não faz parte do app. Os erros de tipo
-que aparecem nela podem ser ignorados.
 
 ## Próximos passos
 
