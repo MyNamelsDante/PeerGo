@@ -5,7 +5,7 @@ As rotas seguem o contrato de `../database/API.md`.
 
 ## Rodar pela primeira vez
 
-1. **Ligue o PostgreSQL** (serviço `postgresql-x64-17` no Windows).
+1. **Ligue o PostgreSQL** (serviço `postgresql-x64-17` no Windows; o número muda com a versão).
 
 2. **Crie o banco** (só na primeira vez; pede a senha do usuário `postgres`):
 
@@ -16,7 +16,11 @@ As rotas seguem o contrato de `../database/API.md`.
    ```
 
    Se o `psql` não for encontrado, use o caminho completo:
-   `"C:\Program Files\PostgreSQL\17\bin\psql.exe"`.
+   `"C:\Program Files\PostgreSQL\17\bin\psql.exe"` (troque o `17` pela sua versão).
+
+   O `seed.sql` usa datas relativas ao dia em que roda, então os bicos de exemplo
+   nunca nascem vencidos. Para voltar o banco ao estado inicial, rode de novo o
+   `schema.sql` e o `seed.sql`.
 
 3. **Configure o `.env`**: copie `.env.example` para `.env` e troque
    `SUA_SENHA_AQUI` pela senha do Postgres e o `JWT_SEGREDO` por um texto aleatório.
@@ -81,13 +85,17 @@ src/
   db.ts           conexão com o Postgres e transacao()
   erros.ts        ErroApi(status, mensagem)
   auth/token.ts   gera e confere o token; exigirLogin
-  rotas/auth.ts   /auth/cadastro, /auth/login, /auth/eu
+  rotas/
+    auth.ts       /auth/cadastro, /auth/login, /auth/eu
+    bicos.ts      /bicos e os interesses (/bicos/:id/interesses, /interessados, /aceitar)
+    usuarios.ts   /usuarios/:id e /usuarios/:id/historico (perfil público)
+    conversas.ts  /conversas e /conversas/:id/mensagens (chat)
 ```
 
 **Para criar uma rota nova:** crie um arquivo em `src/rotas/`, siga o modelo de
-`rotas/auth.ts` e registre-o em `app.ts` com `app.register(...)`.
-Para exigir login, use `{ preHandler: exigirLogin }` e pegue o usuário em
-`request.usuarioId`.
+`rotas/bicos.ts` e registre-o em `app.ts` com `app.register(...)`.
+Para exigir login em todas as rotas do arquivo, use
+`app.addHook('preHandler', exigirLogin)` e pegue o usuário em `request.usuarioId`.
 
 Todas as respostas de erro saem como `{ "erro": "mensagem" }`, já em português,
 prontas para o app mostrar.
@@ -100,6 +108,18 @@ prontas para o app mostrar.
 | `POST /auth/cadastro` | cria a conta e devolve `{ token, usuario }` |
 | `POST /auth/login` | devolve `{ token, usuario }` |
 | `GET /auth/eu` | devolve o usuário do token |
+| `GET /bicos?categoria=` | mural: bicos abertos e dentro do prazo, mais recentes primeiro |
+| `GET /bicos/:id` | detalhe do bico, com `interessados` e `meuInteresse` |
+| `POST /bicos` | publica um bico (o contratante vem do token) |
+| `POST /bicos/:id/interesses` | "Tenho interesse" (não vale no próprio bico nem em bico vencido) |
+| `GET /bicos/:id/interessados` | lista de interessados (só quem publicou) |
+| `POST /bicos/:id/aceitar` | aceita um interessado, recusa os outros e cria a conversa |
+| `GET /usuarios/:id` | perfil público (sem e-mail nem telefone) |
+| `GET /usuarios/:id/historico` | serviços concluídos como prestador, com a nota recebida |
+| `GET /conversas` | conversas de quem está logado, com a última mensagem |
+| `GET /conversas/:id` | conversa com todas as mensagens (só os participantes) |
+| `POST /conversas/:id/mensagens` | envia uma mensagem |
 
-As outras rotas (bicos, interesses, chat e perfis) estão descritas em
-`../database/API.md` e ainda precisam ser feitas.
+Os detalhes de cada rota estão em `../database/API.md`. Ainda faltam: concluir e
+avaliar um bico, contato liberado após o aceite (`GET /usuarios/:id/contato`) e
+categorias vindas do banco (`GET /categorias`).
