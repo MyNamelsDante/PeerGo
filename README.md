@@ -34,9 +34,9 @@ tempo e renda entre si.
 
 ✅ pronto · ⏳ descrito em [`database/API.md`](database/API.md), falta implementar · ❌ não feito
 
-**Importante:** hoje o app ainda funciona **com dados simulados**, salvos no próprio
-aparelho. Ele ainda não conversa com o back-end. Veja
-[Dados simulados × API](#dados-simulados--api).
+**Importante:** o login, o cadastro e a sessão já usam o back-end. O resto do app
+(bicos, interesses, perfis e chat) ainda funciona **com dados simulados**, salvos no
+próprio aparelho. Veja [Dados simulados × API](#dados-simulados--api).
 
 ### Regra de privacidade (LGPD)
 
@@ -220,9 +220,11 @@ em `backend`).
 | E-mail | Senha | Observação |
 |---|---|---|
 | `aluno@unochapeco.edu.br` | `1234` | contratante de "Ajuda para montar móveis", que tem 2 interessados |
-| `mariana@unochapeco.edu.br` | `1234` | só no banco (o app simulado aceita apenas a primeira conta) |
-| `lucas@unochapeco.edu.br` | `1234` | só no banco |
-| `ana@unochapeco.edu.br` | `1234` | só no banco |
+| `mariana@unochapeco.edu.br` | `1234` | |
+| `lucas@unochapeco.edu.br` | `1234` | |
+| `ana@unochapeco.edu.br` | `1234` | |
+
+O login precisa do back-end ligado (Passo 5).
 
 ## Dados simulados × API
 
@@ -234,12 +236,18 @@ Todas as telas falam com o "mundo de fora" através de três arquivos:
 | `src/services/bicos.ts` | listar, criar e ver bicos; interesses; perfis e histórico |
 | `src/services/chat.ts` | conversas e mensagens |
 
-Hoje essas funções leem e gravam no armazenamento do aparelho (AsyncStorage), com os
-exemplos de `src/services/mock/dados.ts`. Para ligar o app ao back-end, troque o corpo
-de cada função por uma chamada `fetch` para a rota correspondente em
-[`database/API.md`](database/API.md). As telas não precisam mudar.
+O `auth.ts` já chama a API. Os outros dois ainda leem e gravam no armazenamento do
+aparelho (AsyncStorage), com os exemplos de `src/services/mock/dados.ts`. Para ligá-los
+ao back-end, troque o corpo de cada função por uma chamada `api()` (de
+`src/services/api.ts`) para a rota correspondente em [`database/API.md`](database/API.md).
+As telas não precisam mudar.
 
-No emulador Android, o endereço da API é `http://10.0.2.2:3333` (e não `localhost`).
+O `api()` já envia o token de login e, se a API responder 401 (token vencido), apaga a
+sessão e leva o usuário para o login.
+
+No emulador Android, o endereço da API é `http://10.0.2.2:3333` (e não `localhost`). Para
+usar outro endereço (por exemplo, o IP do PC para testar num celular de verdade), crie um
+arquivo `.env` na raiz com `EXPO_PUBLIC_API_URL=http://SEU_IP:3333` e recarregue o app.
 
 ## Estrutura do projeto
 

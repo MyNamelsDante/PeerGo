@@ -4,7 +4,7 @@
 // chamada à API (fetch), mantendo os mesmos nomes e tipos.
 import type { Bico, CategoriaId, Conversa, NovoBico, PerfilPublico } from '../types';
 import { criarConversa } from './chat';
-import { listarContasSimuladas } from './auth';
+import { obterSessao } from './auth';
 import { BICOS_MOCK, PERFIS_MOCK } from './mock/dados';
 import { obterLocal, salvarLocal } from './storage';
 
@@ -166,9 +166,10 @@ export async function obterPerfil(id: number): Promise<PerfilPublico | null> {
   const exemplo = PERFIS_MOCK.find(p => p.id === id);
   if (exemplo) return exemplo;
 
-  // Conta criada pela tela de cadastro: ainda sem avaliações
-  const conta = (await listarContasSimuladas()).find(c => c.id === id);
-  if (!conta) return null;
+  // Conta nova (criada pelo cadastro na API): ainda sem avaliações.
+  // Enquanto não existe GET /usuarios/:id, só conhecemos os dados de quem está logado.
+  const conta = await obterSessao();
+  if (!conta || conta.id !== id) return null;
   return {
     id: conta.id,
     nome: conta.nome,
