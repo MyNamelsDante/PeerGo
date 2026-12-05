@@ -82,8 +82,9 @@ const esquemaNovoBico = z.object({
     .number()
     .positive('Informe um valor maior que zero.')
     .max(5000, 'O valor máximo é R$ 5.000,00.')
-    // centavos no máximo: 10.5 ok, 10.555 não
-    .refine(v => Math.round(v * 100) === v * 100, 'Use no máximo dois dígitos de centavos.'),
+    // centavos no máximo: 10.5 ok, 10.555 não. Com tolerância, porque no computador
+    // 19.99 * 100 dá 1998.9999999999998 (ponto flutuante)
+    .refine(v => Math.abs(v * 100 - Math.round(v * 100)) < 1e-6, 'Use no máximo dois dígitos de centavos.'),
   bairro: z.string().trim().min(1, 'Informe o bairro.').max(40),
   prazo: z
     .string()
@@ -100,13 +101,14 @@ export async function rotasBicos(app: FastifyInstance) {
   // Todas as rotas daqui exigem login
   app.addHook('preHandler', exigirLogin);
 
-  // GET /bicos?categoria=pets  ->  Bico[] abertos, mais recentes primeiro
+  // GET /bicos?categoria=pets  ->  Bico[] abertos e dentro do prazo, mais recentes primeiro
   app.get('/bicos', async request => {
     const { categoria } = esquemaFiltro.parse(request.query);
     const { rows } = await db.query<LinhaBico>(
       `SELECT ${COLUNAS_BICO}
          FROM bicos b
         WHERE b.status = 'aberto'
+          AND b.prazo >= CURRENT_DATE
           AND ($1::text IS NULL OR b.categoria_id = $1)
         ORDER BY b.criado_em DESC`,
       [categoria || null],
@@ -150,8 +152,9 @@ export async function rotasBicos(app: FastifyInstance) {
   // POST /bicos/:id/interesses  ->  201 (repetir não dá erro)
   app.post('/bicos/:id/interesses', async (request, reply) => {
     const id = lerId(request.params, NAO_EXISTE);
-    const { rows } = await db.query<{ status: string; contratanteId: number }>(
-      'SELECT status, contratante_id::int AS "contratanteId" FROM bicos WHERE id = $1',
+    const { rows } = await db.query<{ status: string; contratanteId: number; vencido: boolean }>(
+      `SELECT status, contratante_id::int AS "contratanteId", prazo < CURRENT_DATE AS vencido
+         FROM bicos WHERE id = $1`,
       [id],
     );
     const bico = rows[0];
@@ -160,6 +163,7 @@ export async function rotasBicos(app: FastifyInstance) {
       throw new ErroApi(403, 'Você não pode se candidatar ao próprio bico.');
     }
     if (bico.status !== 'aberto') throw new ErroApi(409, 'Este bico não está mais disponível.');
+    if (bico.vencido) throw new ErroApi(409, 'O prazo deste bico já passou.');
 
     await db.query(
       `INSERT INTO interesses (bico_id, usuario_id) VALUES ($1, $2)

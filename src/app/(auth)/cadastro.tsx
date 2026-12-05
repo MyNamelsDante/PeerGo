@@ -8,7 +8,7 @@ import { Fundo } from '../../components/atoms/Fundo';
 import { Input } from '../../components/atoms/Input';
 import { Label } from '../../components/atoms/Label';
 import { cadastrar, DOMINIO_INSTITUCIONAL, emailInstitucional } from '../../services/auth';
-import { cores, espacamentos } from '../../theme';
+import { espacamentos } from '../../theme';
 
 type Erros = Partial<Record<'nome' | 'curso' | 'email' | 'senha' | 'confirmacao', string>>;
 

@@ -12,14 +12,27 @@ import { obterCategoria } from '../../constants/categorias';
 import { obterSessao, type Usuario } from '../../services/auth';
 import {
   contarInteressados,
-  jaTemInteresse,
   manifestarInteresse,
   obterBico,
+  obterMeuInteresse,
   obterPerfil,
+  type StatusInteresse,
 } from '../../services/bicos';
 import { cores, espacamentos, raios, tipografia } from '../../theme';
 import type { Bico, PerfilPublico } from '../../types';
 import { formatarDataCompleta, formatarMoeda } from '../../utils/formatar';
+
+// Data local de hoje no formato AAAA-MM-DD (o mesmo do campo prazo)
+function hoje(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+const TEXTO_INTERESSE: Record<StatusInteresse, string> = {
+  pendente: 'Interesse enviado ✓',
+  aceito: 'Você foi escolhido ✓',
+  recusado: 'Outra pessoa foi escolhida',
+};
 
 export default function DetalhesBicoScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
@@ -29,9 +42,11 @@ export default function DetalhesBicoScreen() {
   const [bico, setBico] = useState<Bico | null>(null);
   const [contratante, setContratante] = useState<PerfilPublico | null>(null);
   const [usuario, setUsuario] = useState<Usuario | null>(null);
-  const [interessado, setInteressado] = useState(false);
+  const [meuInteresse, setMeuInteresse] = useState<StatusInteresse | null>(null);
   const [interessados, setInteressados] = useState(0);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
@@ -39,24 +54,28 @@ export default function DetalhesBicoScreen() {
 
     async function carregar() {
       const [dadosBico, sessao] = await Promise.all([obterBico(id), obterSessao()]);
-      if (!dadosBico) return { dadosBico, sessao, perfil: null, jaInteressado: false, total: 0 };
+      if (!dadosBico) return { dadosBico, sessao, perfil: null, interesse: null, total: 0 };
 
-      const [perfil, jaInteressado, total] = await Promise.all([
+      const [perfil, interesse, total] = await Promise.all([
         obterPerfil(dadosBico.contratanteId),
-        sessao ? jaTemInteresse(dadosBico.id, sessao.id) : Promise.resolve(false),
+        obterMeuInteresse(dadosBico.id),
         contarInteressados(dadosBico.id),
       ]);
-      return { dadosBico, sessao, perfil, jaInteressado, total };
+      return { dadosBico, sessao, perfil, interesse, total };
     }
 
     carregar()
       .then(r => {
         if (!ativo) return;
+        setErro(null);
         setBico(r.dadosBico);
         setUsuario(r.sessao);
         setContratante(r.perfil);
-        setInteressado(r.jaInteressado);
+        setMeuInteresse(r.interesse);
         setInteressados(r.total);
+      })
+      .catch(e => {
+        if (ativo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar o bico.');
       })
       .finally(() => {
         if (ativo) setCarregando(false);
@@ -65,14 +84,19 @@ export default function DetalhesBicoScreen() {
     return () => {
       ativo = false;
     };
-  }, [id]);
+  }, [id, tentativa]);
+
+  function tentarDeNovo() {
+    setCarregando(true);
+    setTentativa(n => n + 1);
+  }
 
   async function tenhoInteresse() {
     if (!bico || !usuario) return;
     setEnviando(true);
     try {
       await manifestarInteresse(bico.id, usuario.id);
-      setInteressado(true);
+      setMeuInteresse('pendente');
       setInteressados(n => n + 1);
       Alert.alert(
         'Interesse enviado!',
@@ -114,6 +138,17 @@ export default function DetalhesBicoScreen() {
     );
   }
 
+  if (erro) {
+    return (
+      <View style={styles.centro}>
+        {cabecalho}
+        <Label variante="subtitulo">Não foi possível carregar</Label>
+        <Label variante="legenda" style={styles.aviso}>{erro}</Label>
+        <Button title="Tentar de novo" variante="secundario" onPress={tentarDeNovo} style={styles.botaoVoltar} />
+      </View>
+    );
+  }
+
   if (!bico) {
     return (
       <View style={styles.centro}>
@@ -127,7 +162,7 @@ export default function DetalhesBicoScreen() {
 
   const categoria = obterCategoria(bico.categoria);
   const ehMeuBico = usuario?.id === bico.contratanteId;
-  const disponivel = bico.status === 'aberto';
+  const disponivel = bico.status === 'aberto' && bico.prazo >= hoje();
 
   return (
     <View style={styles.tela}>
@@ -198,10 +233,10 @@ export default function DetalhesBicoScreen() {
         ) : (
           <>
             <Button
-              title={interessado ? 'Interesse enviado ✓' : disponivel ? 'Tenho Interesse' : 'Indisponível'}
+              title={meuInteresse ? TEXTO_INTERESSE[meuInteresse] : disponivel ? 'Tenho Interesse' : 'Indisponível'}
               onPress={tenhoInteresse}
               carregando={enviando}
-              desabilitado={interessado || !disponivel || !usuario}
+              desabilitado={!!meuInteresse || !disponivel || !usuario}
             />
             <Label variante="legenda" style={styles.aviso}>
               Por segurança, os contatos só são liberados quando o interesse for aceito pelos dois.

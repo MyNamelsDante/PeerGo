@@ -3,11 +3,12 @@ import { useCallback, useState } from 'react';
 import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Button } from '../../../components/atoms/Button';
 import { Label } from '../../../components/atoms/Label';
 import { obterSessao } from '../../../services/auth';
 import { obterBico, obterPerfil } from '../../../services/bicos';
 import { listarConversas, outroParticipante } from '../../../services/chat';
-import { cores, espacamentos, raios, tipografia } from '../../../theme';
+import { cores, espacamentos, tipografia } from '../../../theme';
 import type { Mensagem } from '../../../types';
 
 type LinhaConversa = {
@@ -29,12 +30,15 @@ export default function ListaConversasScreen() {
 
   const [linhas, setLinhas] = useState<LinhaConversa[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
 
   // Recarrega sempre que a aba volta a aparecer, para mostrar mensagens novas
   useFocusEffect(
     useCallback(() => {
       let ativo = true;
       setCarregando(true);
+      setErro(null);
 
       (async () => {
         const usuario = await obterSessao();
@@ -62,8 +66,10 @@ export default function ListaConversasScreen() {
         );
         if (ativo) setLinhas(montadas);
       })()
-        .catch(() => {
-          if (ativo) setLinhas([]);
+        .catch(e => {
+          if (!ativo) return;
+          setLinhas([]);
+          setErro(e instanceof Error ? e.message : 'Não foi possível carregar as conversas.');
         })
         .finally(() => {
           if (ativo) setCarregando(false);
@@ -72,7 +78,9 @@ export default function ListaConversasScreen() {
       return () => {
         ativo = false;
       };
-    }, []),
+      // tentativa: o botão "Tentar de novo" muda esse número para carregar de novo
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tentativa]),
   );
 
   return (
@@ -83,6 +91,14 @@ export default function ListaConversasScreen() {
 
       {carregando ? (
         <ActivityIndicator color={cores.primaria} style={styles.carregando} />
+      ) : erro ? (
+        <View style={styles.vazio}>
+          <Label variante="subtitulo">Não foi possível carregar</Label>
+          <Label variante="legenda" style={styles.centro}>
+            {erro}
+          </Label>
+          <Button title="Tentar de novo" variante="secundario" onPress={() => setTentativa(n => n + 1)} />
+        </View>
       ) : (
         <FlatList
           data={linhas}

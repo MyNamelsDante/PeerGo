@@ -295,5 +295,4 @@ que aparecem nela podem ser ignorados.
 3. Concluir serviço e avaliar com estrelas.
 4. Aplicar o fundo em degradê nas telas que faltam (detalhes, perfil público e chat).
 5. Decidir as categorias finais (as do Figma são diferentes das atuais).
-6. Antes da entrega: remover a seção "Recursos do aparelho (teste)" do Perfil e trocar o
-   pacote Android `com.anonymous.peergo`.
+6. Antes de publicar na loja: trocar o pacote Android `com.anonymous.peergo`.

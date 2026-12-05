@@ -2,6 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Button } from '../../components/atoms/Button';
 import { Label } from '../../components/atoms/Label';
 import { CabecalhoPerfil } from '../../components/molecules/CabecalhoPerfil';
 import { HistoricoServicos } from '../../components/molecules/HistoricoServicos';
@@ -16,6 +17,8 @@ export default function PerfilPublicoScreen() {
   const [perfil, setPerfil] = useState<PerfilPublico | null>(null);
   const [historico, setHistorico] = useState<Bico[]>([]);
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
 
   useEffect(() => {
     let ativo = true;
@@ -24,10 +27,13 @@ export default function PerfilPublicoScreen() {
     Promise.all([obterPerfil(numero), listarHistorico(numero)])
       .then(([dadosPerfil, dadosHistorico]) => {
         if (!ativo) return;
+        setErro(null);
         setPerfil(dadosPerfil);
         setHistorico(dadosHistorico);
       })
-      .catch(() => {})
+      .catch(e => {
+        if (ativo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar o perfil.');
+      })
       .finally(() => {
         if (ativo) setCarregando(false);
       });
@@ -35,7 +41,12 @@ export default function PerfilPublicoScreen() {
     return () => {
       ativo = false;
     };
-  }, [id]);
+  }, [id, tentativa]);
+
+  function tentarDeNovo() {
+    setCarregando(true);
+    setTentativa(n => n + 1);
+  }
 
   const cabecalho = (
     <Stack.Screen
@@ -55,6 +66,17 @@ export default function PerfilPublicoScreen() {
       <View style={styles.centro}>
         {cabecalho}
         <ActivityIndicator color={cores.primaria} />
+      </View>
+    );
+  }
+
+  if (erro) {
+    return (
+      <View style={styles.centro}>
+        {cabecalho}
+        <Label variante="subtitulo">Não foi possível carregar</Label>
+        <Label variante="legenda">{erro}</Label>
+        <Button title="Tentar de novo" variante="secundario" onPress={tentarDeNovo} />
       </View>
     );
   }

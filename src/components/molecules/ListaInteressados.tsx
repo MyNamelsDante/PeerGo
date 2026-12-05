@@ -21,6 +21,18 @@ type Item = {
   perfil: PerfilPublico | null;
 };
 
+// Interessados do bico, cada um com o seu perfil público
+async function montarItens(bicoId: string): Promise<Item[]> {
+  const interesses = await listarInteressados(bicoId);
+  return Promise.all(
+    interesses.map(async i => ({
+      usuarioId: i.usuarioId,
+      status: i.status ?? 'pendente',
+      perfil: await obterPerfil(i.usuarioId),
+    })),
+  );
+}
+
 export function ListaInteressados({ bicoId, contratanteId, onMudou }: ListaInteressadosProps) {
   const router = useRouter();
   const [itens, setItens] = useState<Item[]>([]);
@@ -28,22 +40,23 @@ export function ListaInteressados({ bicoId, contratanteId, onMudou }: ListaInter
   const [aceitandoId, setAceitandoId] = useState<number | null>(null);
 
   const carregar = useCallback(async () => {
-    const interesses = await listarInteressados(bicoId);
-    const montados = await Promise.all(
-      interesses.map(async i => ({
-        usuarioId: i.usuarioId,
-        status: i.status ?? 'pendente',
-        perfil: await obterPerfil(i.usuarioId),
-      })),
-    );
-    setItens(montados);
+    setItens(await montarItens(bicoId));
   }, [bicoId]);
 
   useEffect(() => {
-    carregar()
+    let ativo = true;
+    montarItens(bicoId)
+      .then(montados => {
+        if (ativo) setItens(montados);
+      })
       .catch(() => {})
-      .finally(() => setCarregando(false));
-  }, [carregar]);
+      .finally(() => {
+        if (ativo) setCarregando(false);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [bicoId]);
 
   function confirmarAceite(usuarioId: number, nome: string) {
     Alert.alert(

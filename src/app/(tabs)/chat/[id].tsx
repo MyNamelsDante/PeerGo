@@ -31,12 +31,15 @@ export default function ConversaScreen() {
   const [mensagens, setMensagens] = useState<Mensagem[]>([]);
   const [texto, setTexto] = useState('');
   const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
   const [enviando, setEnviando] = useState(false);
 
   useEffect(() => {
     let ativo = true;
 
     (async () => {
+      setErro(null);
       const sessao = await obterSessao();
       const dadosConversa = await obterConversa(id);
       if (!ativo) return;
@@ -55,7 +58,9 @@ export default function ConversaScreen() {
         setBico(dadosBico);
       }
     })()
-      .catch(() => {})
+      .catch(e => {
+        if (ativo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar a conversa.');
+      })
       .finally(() => {
         if (ativo) setCarregando(false);
       });
@@ -63,7 +68,12 @@ export default function ConversaScreen() {
     return () => {
       ativo = false;
     };
-  }, [id]);
+  }, [id, tentativa]);
+
+  function tentarDeNovo() {
+    setCarregando(true);
+    setTentativa(n => n + 1);
+  }
 
   async function enviar() {
     if (!usuario || !conversa) return;
@@ -99,6 +109,17 @@ export default function ConversaScreen() {
       <View style={styles.centro}>
         {cabecalho}
         <ActivityIndicator color={cores.primaria} />
+      </View>
+    );
+  }
+
+  if (erro) {
+    return (
+      <View style={styles.centro}>
+        {cabecalho}
+        <Label variante="subtitulo">Não foi possível carregar</Label>
+        <Label variante="legenda">{erro}</Label>
+        <Button title="Tentar de novo" variante="secundario" onPress={tentarDeNovo} />
       </View>
     );
   }

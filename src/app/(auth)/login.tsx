@@ -1,13 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { Button } from '../../components/atoms/Button';
 import { Fundo } from '../../components/atoms/Fundo';
 import { Input } from '../../components/atoms/Input';
 import { Label } from '../../components/atoms/Label';
 import { login } from '../../services/auth';
-import { cores, espacamentos } from '../../theme';
+import { espacamentos } from '../../theme';
 
 export default function LoginScreen() {
   const router = useRouter();

@@ -28,6 +28,8 @@ export default function PerfilScreen() {
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [posicao, setPosicao] = useState<Posicao | null>(null);
   const [permissoes, setPermissoes] = useState<StatusPermissoes | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
 
   async function atualizarPermissoes() {
     setPermissoes(await statusPermissoes());
@@ -38,8 +40,11 @@ export default function PerfilScreen() {
     useCallback(() => {
       let ativo = true;
       setCarregando(true);
+      setErro(null);
 
       (async () => {
+        // As permissões são do aparelho: aparecem mesmo se a API estiver fora do ar
+        await atualizarPermissoes().catch(() => {});
         const sessao = await obterSessao();
         if (sessao) {
           const [dadosPerfil, dadosHistorico] = await Promise.all([
@@ -51,9 +56,10 @@ export default function PerfilScreen() {
             setHistorico(dadosHistorico);
           }
         }
-        await atualizarPermissoes();
       })()
-        .catch(() => {})
+        .catch(e => {
+          if (ativo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar seu perfil.');
+        })
         .finally(() => {
           if (ativo) setCarregando(false);
         });
@@ -61,7 +67,9 @@ export default function PerfilScreen() {
       return () => {
         ativo = false;
       };
-    }, []),
+      // tentativa: o botão "Tentar de novo" muda esse número para carregar de novo
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tentativa]),
   );
 
   // Roda uma ação, mostra o erro (se der) e atualiza o status das permissões
@@ -119,6 +127,20 @@ export default function PerfilScreen() {
     <ScrollView contentContainerStyle={styles.container}>
       <Label variante="titulo" claro>Meu perfil</Label>
 
+      {erro && (
+        <>
+          <Label variante="legenda" style={styles.erro}>
+            {erro}
+          </Label>
+          <Button
+            title="Tentar de novo"
+            variante="secundario"
+            onPress={() => setTentativa(n => n + 1)}
+            style={styles.botao}
+          />
+        </>
+      )}
+
       {perfil && (
         <CabecalhoPerfil
           nome={perfil.nome}
@@ -142,7 +164,7 @@ export default function PerfilScreen() {
       <Button title="Escolher da galeria" variante="secundario" onPress={escolherDaGaleria} style={styles.botao} />
 
       <Label variante="subtitulo" claro style={styles.secao}>
-        Recursos do aparelho (teste)
+        Recursos do aparelho
       </Label>
       <Button title="Ver minha localização" onPress={verLocalizacao} />
       {posicao && (
@@ -157,10 +179,10 @@ export default function PerfilScreen() {
           <Label variante="subtitulo" claro style={styles.secao}>
             Permissões
           </Label>
-          <Label variante="legenda" claro>{`Câmera: ${permissoes.camera}`}</Label>
-          <Label variante="legenda" claro>{`Galeria: ${permissoes.galeria}`}</Label>
-          <Label variante="legenda" claro>{`Localização: ${permissoes.localizacao}`}</Label>
-          <Label variante="legenda" claro>{`Notificações: ${permissoes.notificacoes}`}</Label>
+          <Label variante="legenda" claro>{`Câmera: ${nomeDoStatus(permissoes.camera)}`}</Label>
+          <Label variante="legenda" claro>{`Galeria: ${nomeDoStatus(permissoes.galeria)}`}</Label>
+          <Label variante="legenda" claro>{`Localização: ${nomeDoStatus(permissoes.localizacao)}`}</Label>
+          <Label variante="legenda" claro>{`Notificações: ${nomeDoStatus(permissoes.notificacoes)}`}</Label>
         </>
       )}
     </ScrollView>
@@ -179,4 +201,16 @@ const styles = StyleSheet.create({
   secao: { marginTop: espacamentos.xl, marginBottom: espacamentos.sm },
   botao: { marginTop: espacamentos.md },
   espaco: { marginVertical: espacamentos.md },
+  erro: { color: '#FFB4A8', marginTop: espacamentos.md },
 });
+
+// Status das permissões em português (o sistema devolve em inglês)
+const NOMES_STATUS: Record<string, string> = {
+  granted: 'liberada',
+  denied: 'negada',
+  undetermined: 'ainda não pedida',
+};
+
+function nomeDoStatus(status: string): string {
+  return NOMES_STATUS[status] ?? status;
+}

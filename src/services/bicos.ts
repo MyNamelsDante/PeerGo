@@ -58,10 +58,15 @@ export type Interesse = {
   status?: StatusInteresse;
 };
 
-// O usuário vem do token; o parâmetro fica para as telas não precisarem mudar
-export async function jaTemInteresse(bicoId: string, _usuarioId?: number): Promise<boolean> {
+// Situação do interesse de quem está logado neste bico (null = não se candidatou).
+// O usuário vem do token.
+export async function obterMeuInteresse(bicoId: string): Promise<StatusInteresse | null> {
   const detalhe = await obterDetalhe(bicoId);
-  return !!detalhe?.meuInteresse;
+  return detalhe?.meuInteresse ?? null;
+}
+
+export async function jaTemInteresse(bicoId: string, _usuarioId?: number): Promise<boolean> {
+  return (await obterMeuInteresse(bicoId)) !== null;
 }
 
 export async function manifestarInteresse(bicoId: string, _usuarioId?: number): Promise<void> {
