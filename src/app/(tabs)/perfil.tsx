@@ -1,8 +1,14 @@
-import { useEffect, useState } from 'react';
-import { Alert, Image, ScrollView, StyleSheet } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet } from 'react-native';
 
 import { Button } from '../../components/atoms/Button';
+import { Fundo } from '../../components/atoms/Fundo';
 import { Label } from '../../components/atoms/Label';
+import { CabecalhoPerfil } from '../../components/molecules/CabecalhoPerfil';
+import { HistoricoServicos } from '../../components/molecules/HistoricoServicos';
+import { obterSessao } from '../../services/auth';
+import { listarHistorico, obterPerfil } from '../../services/bicos';
 import {
   capturarFoto,
   enviarAvisoLocal,
@@ -12,20 +18,59 @@ import {
   type Posicao,
   type StatusPermissoes,
 } from '../../services/nativos';
-import { cores, espacamentos, raios } from '../../theme';
+import { cores, espacamentos } from '../../theme';
+import type { Bico, PerfilPublico } from '../../types';
 
 export default function PerfilScreen() {
+  const [perfil, setPerfil] = useState<PerfilPublico | null>(null);
+  const [historico, setHistorico] = useState<Bico[]>([]);
+  const [carregando, setCarregando] = useState(true);
   const [fotoUri, setFotoUri] = useState<string | null>(null);
   const [posicao, setPosicao] = useState<Posicao | null>(null);
   const [permissoes, setPermissoes] = useState<StatusPermissoes | null>(null);
+  const [erro, setErro] = useState<string | null>(null);
+  const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
 
   async function atualizarPermissoes() {
     setPermissoes(await statusPermissoes());
   }
 
-  useEffect(() => {
-    atualizarPermissoes();
-  }, []);
+  // Recarrega sempre que a aba volta a aparecer (avaliações e histórico podem ter mudado)
+  useFocusEffect(
+    useCallback(() => {
+      let ativo = true;
+      setCarregando(true);
+      setErro(null);
+
+      (async () => {
+        // As permissões são do aparelho: aparecem mesmo se a API estiver fora do ar
+        await atualizarPermissoes().catch(() => {});
+        const sessao = await obterSessao();
+        if (sessao) {
+          const [dadosPerfil, dadosHistorico] = await Promise.all([
+            obterPerfil(sessao.id),
+            listarHistorico(sessao.id),
+          ]);
+          if (ativo) {
+            setPerfil(dadosPerfil);
+            setHistorico(dadosHistorico);
+          }
+        }
+      })()
+        .catch(e => {
+          if (ativo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar seu perfil.');
+        })
+        .finally(() => {
+          if (ativo) setCarregando(false);
+        });
+
+      return () => {
+        ativo = false;
+      };
+      // tentativa: o botão "Tentar de novo" muda esse número para carregar de novo
+      // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [tentativa]),
+  );
 
   // Roda uma ação, mostra o erro (se der) e atualiza o status das permissões
   async function executar(acao: () => Promise<void>) {
@@ -67,52 +112,81 @@ export default function PerfilScreen() {
     });
   }
 
-  return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Label variante="titulo">Meu perfil</Label>
+  if (carregando) {
+    return (
+      <Fundo>
+      <ScrollView contentContainerStyle={[styles.container, styles.centro]}>
+        <ActivityIndicator color={cores.primaria} />
+      </ScrollView>
+      </Fundo>
+    );
+  }
 
-      {fotoUri ? (
-        <Image source={{ uri: fotoUri }} style={styles.foto} />
-      ) : (
-        <Label variante="legenda" style={styles.espaco}>
-          Nenhuma foto ainda
-        </Label>
+  return (
+    <Fundo>
+    <ScrollView contentContainerStyle={styles.container}>
+      <Label variante="titulo" claro>Meu perfil</Label>
+
+      {erro && (
+        <>
+          <Label variante="legenda" style={styles.erro}>
+            {erro}
+          </Label>
+          <Button
+            title="Tentar de novo"
+            variante="secundario"
+            onPress={() => setTentativa(n => n + 1)}
+            style={styles.botao}
+          />
+        </>
       )}
 
-      <Button title="Tirar foto" onPress={tirarFoto} style={styles.botao} />
-      <Button
-        title="Escolher da galeria"
-        variante="secundario"
-        onPress={escolherDaGaleria}
-        style={styles.botao}
-      />
+      {perfil && (
+        <CabecalhoPerfil
+          nome={perfil.nome}
+          curso={perfil.curso}
+          nota={perfil.nota}
+          avaliacoes={perfil.avaliacoes}
+          servicosPrestados={perfil.servicosPrestados}
+          fotoUri={fotoUri}
+        />
+      )}
 
-      <Button title="Ver minha localização" onPress={verLocalizacao} style={styles.botao} />
+      <Label variante="subtitulo" claro style={styles.secao}>
+        Histórico recente
+      </Label>
+      <HistoricoServicos bicos={historico} />
+
+      <Label variante="subtitulo" claro style={styles.secao}>
+        Foto do perfil
+      </Label>
+      <Button title="Tirar foto" onPress={tirarFoto} />
+      <Button title="Escolher da galeria" variante="secundario" onPress={escolherDaGaleria} style={styles.botao} />
+
+      <Label variante="subtitulo" claro style={styles.secao}>
+        Recursos do aparelho
+      </Label>
+      <Button title="Ver minha localização" onPress={verLocalizacao} />
       {posicao && (
-        <Label variante="legenda" style={styles.espaco}>
+        <Label variante="legenda" claro style={styles.espaco}>
           {`Lat ${posicao.latitude.toFixed(5)}, Long ${posicao.longitude.toFixed(5)}`}
         </Label>
       )}
-
-      <Button
-        title="Enviar aviso"
-        variante="secundario"
-        onPress={avisar}
-        style={styles.botao}
-      />
+      <Button title="Enviar aviso" variante="secundario" onPress={avisar} style={styles.botao} />
 
       {permissoes && (
         <>
-          <Label variante="subtitulo" style={styles.secao}>
+          <Label variante="subtitulo" claro style={styles.secao}>
             Permissões
           </Label>
-          <Label variante="legenda">{`Câmera: ${permissoes.camera}`}</Label>
-          <Label variante="legenda">{`Galeria: ${permissoes.galeria}`}</Label>
-          <Label variante="legenda">{`Localização: ${permissoes.localizacao}`}</Label>
-          <Label variante="legenda">{`Notificações: ${permissoes.notificacoes}`}</Label>
+          <Label variante="legenda" claro>{`Câmera: ${nomeDoStatus(permissoes.camera)}`}</Label>
+          <Label variante="legenda" claro>{`Galeria: ${nomeDoStatus(permissoes.galeria)}`}</Label>
+          <Label variante="legenda" claro>{`Localização: ${nomeDoStatus(permissoes.localizacao)}`}</Label>
+          <Label variante="legenda" claro>{`Notificações: ${nomeDoStatus(permissoes.notificacoes)}`}</Label>
         </>
       )}
     </ScrollView>
+    </Fundo>
   );
 }
 
@@ -120,17 +194,23 @@ const styles = StyleSheet.create({
   container: {
     padding: espacamentos.lg,
     paddingTop: espacamentos.xl * 2,
-    backgroundColor: cores.fundo,
+    backgroundColor: 'transparent',
     flexGrow: 1,
   },
-  foto: {
-    width: 160,
-    height: 160,
-    borderRadius: raios.lg,
-    alignSelf: 'center',
-    marginVertical: espacamentos.lg,
-  },
-  espaco: { marginVertical: espacamentos.md },
-  botao: { marginTop: espacamentos.md },
+  centro: { justifyContent: 'center', alignItems: 'center' },
   secao: { marginTop: espacamentos.xl, marginBottom: espacamentos.sm },
+  botao: { marginTop: espacamentos.md },
+  espaco: { marginVertical: espacamentos.md },
+  erro: { color: '#FFB4A8', marginTop: espacamentos.md },
 });
+
+// Status das permissões em português (o sistema devolve em inglês)
+const NOMES_STATUS: Record<string, string> = {
+  granted: 'liberada',
+  denied: 'negada',
+  undetermined: 'ainda não pedida',
+};
+
+function nomeDoStatus(status: string): string {
+  return NOMES_STATUS[status] ?? status;
+}

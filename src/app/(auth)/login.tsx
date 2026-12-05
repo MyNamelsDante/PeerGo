@@ -1,12 +1,13 @@
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet } from 'react-native';
 
 import { Button } from '../../components/atoms/Button';
+import { Fundo } from '../../components/atoms/Fundo';
 import { Input } from '../../components/atoms/Input';
 import { Label } from '../../components/atoms/Label';
 import { login } from '../../services/auth';
-import { cores, espacamentos } from '../../theme';
+import { espacamentos } from '../../theme';
 
 export default function LoginScreen() {
   const router = useRouter();
@@ -29,9 +30,9 @@ export default function LoginScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <Label variante="titulo">PeerGo</Label>
-      <Label variante="legenda" style={styles.subtitulo}>
+    <Fundo style={styles.container}>
+      <Label variante="titulo" claro>PeerGo</Label>
+      <Label variante="legenda" claro style={styles.subtitulo}>
         Entre com seu e-mail institucional
       </Label>
 
@@ -59,7 +60,17 @@ export default function LoginScreen() {
       )}
 
       <Button title="Entrar" onPress={entrar} carregando={carregando} style={styles.botao} />
-    </View>
+
+      <Pressable
+        onPress={() => router.push('/(auth)/cadastro')}
+        accessibilityRole="link"
+        style={styles.link}
+        hitSlop={8}>
+        <Label variante="legenda" claro>
+          Ainda não tem conta? <Label variante="legenda" style={styles.linkDestaque}>Cadastre-se</Label>
+        </Label>
+      </Pressable>
+    </Fundo>
   );
 }
 
@@ -68,10 +79,12 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: 'center',
     padding: espacamentos.lg,
-    backgroundColor: cores.fundo,
+    backgroundColor: 'transparent',
   },
   subtitulo: { marginBottom: espacamentos.lg },
   campo: { marginTop: espacamentos.md },
-  erro: { color: cores.perigo, marginTop: espacamentos.sm },
+  erro: { color: '#FFB4A8', marginTop: espacamentos.sm },
   botao: { marginTop: espacamentos.lg },
+  link: { alignSelf: 'center', marginTop: espacamentos.lg, padding: espacamentos.sm },
+  linkDestaque: { color: '#7FE3C4', fontWeight: '600' },
 });
