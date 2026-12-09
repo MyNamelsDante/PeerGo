@@ -15,6 +15,7 @@ z.config(z.locales.pt());
 const MENSAGENS_DO_BANCO: Record<string, string> = {
   usuarios_email_unico: 'Já existe uma conta com este e-mail.',
   email_institucional: 'Use seu e-mail institucional (@unochapeco.edu.br).',
+  avaliacoes_pkey: 'Você já avaliou este bico.',
 };
 
 export function criarApp() {

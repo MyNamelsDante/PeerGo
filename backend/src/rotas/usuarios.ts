@@ -25,6 +25,25 @@ export async function rotasUsuarios(app: FastifyInstance) {
     return rows[0];
   });
 
+  // GET /usuarios/:id/contato  ->  { email, telefone }
+  // LGPD: só responde se já existe conversa entre os dois (o interesse foi aceito)
+  app.get('/usuarios/:id/contato', async request => {
+    const id = lerId(request.params, NAO_EXISTE);
+    const liberado = await db.query<{ ok: boolean }>('SELECT contato_liberado($1, $2) AS ok', [
+      request.usuarioId,
+      id,
+    ]);
+    if (!liberado.rows[0]?.ok) {
+      throw new ErroApi(403, 'O contato só é liberado depois que o interesse é aceito.');
+    }
+    const { rows } = await db.query<{ email: string; telefone: string | null }>(
+      'SELECT email, telefone FROM usuarios WHERE id = $1',
+      [id],
+    );
+    if (!rows[0]) throw new ErroApi(404, NAO_EXISTE);
+    return { email: rows[0].email, telefone: rows[0].telefone };
+  });
+
   // GET /usuarios/:id/historico  ->  Bico[] concluídos em que ele foi o prestador,
   // com a nota que recebeu do contratante (campo avaliacao)
   app.get('/usuarios/:id/historico', async request => {

@@ -11,10 +11,13 @@ import { ListaInteressados } from '../../components/molecules/ListaInteressados'
 import { obterCategoria } from '../../constants/categorias';
 import { obterSessao, type Usuario } from '../../services/auth';
 import {
+  avaliarBico,
+  concluirBico,
   contarInteressados,
   manifestarInteresse,
   obterBico,
   obterMeuInteresse,
+  obterMinhaAvaliacao,
   obterPerfil,
   type StatusInteresse,
 } from '../../services/bicos';
@@ -48,20 +51,23 @@ export default function DetalhesBicoScreen() {
   const [erro, setErro] = useState<string | null>(null);
   const [tentativa, setTentativa] = useState(0); // muda para carregar de novo
   const [enviando, setEnviando] = useState(false);
+  const [minhaAvaliacao, setMinhaAvaliacao] = useState<number | null>(null);
+  const [notaEscolhida, setNotaEscolhida] = useState(0);
 
   useEffect(() => {
     let ativo = true;
 
     async function carregar() {
       const [dadosBico, sessao] = await Promise.all([obterBico(id), obterSessao()]);
-      if (!dadosBico) return { dadosBico, sessao, perfil: null, interesse: null, total: 0 };
+      if (!dadosBico) return { dadosBico, sessao, perfil: null, interesse: null, total: 0, avaliacao: null };
 
-      const [perfil, interesse, total] = await Promise.all([
+      const [perfil, interesse, total, avaliacao] = await Promise.all([
         obterPerfil(dadosBico.contratanteId),
         obterMeuInteresse(dadosBico.id),
         contarInteressados(dadosBico.id),
+        obterMinhaAvaliacao(dadosBico.id),
       ]);
-      return { dadosBico, sessao, perfil, interesse, total };
+      return { dadosBico, sessao, perfil, interesse, total, avaliacao };
     }
 
     carregar()
@@ -73,6 +79,7 @@ export default function DetalhesBicoScreen() {
         setContratante(r.perfil);
         setMeuInteresse(r.interesse);
         setInteressados(r.total);
+        setMinhaAvaliacao(r.avaliacao);
       })
       .catch(e => {
         if (ativo) setErro(e instanceof Error ? e.message : 'Não foi possível carregar o bico.');
@@ -100,7 +107,7 @@ export default function DetalhesBicoScreen() {
       setInteressados(n => n + 1);
       Alert.alert(
         'Interesse enviado!',
-        'O contratante vai ser avisado. Se ele aceitar, vocês poderão conversar pelo chat.',
+        'Você aparece na lista de interessados. Se o contratante aceitar, vocês poderão conversar pelo chat.',
       );
     } catch (e) {
       Alert.alert('Ops', e instanceof Error ? e.message : 'Não foi possível enviar seu interesse.');
@@ -114,6 +121,40 @@ export default function DetalhesBicoScreen() {
     const [dadosBico, total] = await Promise.all([obterBico(id), contarInteressados(id)]);
     setBico(dadosBico);
     setInteressados(total);
+  }
+
+  function confirmarConclusao() {
+    Alert.alert('Concluir bico', 'O serviço foi feito? Depois de concluir, vocês dois poderão se avaliar.', [
+      { text: 'Cancelar', style: 'cancel' },
+      { text: 'Concluir', onPress: concluir },
+    ]);
+  }
+
+  async function concluir() {
+    if (!bico) return;
+    setEnviando(true);
+    try {
+      setBico(await concluirBico(bico.id));
+      Alert.alert('Bico concluído!', 'Agora avalie quem fez o serviço.');
+    } catch (e) {
+      Alert.alert('Ops', e instanceof Error ? e.message : 'Não foi possível concluir o bico.');
+    } finally {
+      setEnviando(false);
+    }
+  }
+
+  async function enviarAvaliacao() {
+    if (!bico || notaEscolhida === 0) return;
+    setEnviando(true);
+    try {
+      await avaliarBico(bico.id, notaEscolhida);
+      setMinhaAvaliacao(notaEscolhida);
+      Alert.alert('Avaliação enviada!', 'Obrigado. Ela já aparece no perfil da outra pessoa.');
+    } catch (e) {
+      Alert.alert('Ops', e instanceof Error ? e.message : 'Não foi possível enviar a avaliação.');
+    } finally {
+      setEnviando(false);
+    }
   }
 
   const cabecalho = (
@@ -162,7 +203,9 @@ export default function DetalhesBicoScreen() {
 
   const categoria = obterCategoria(bico.categoria);
   const ehMeuBico = usuario?.id === bico.contratanteId;
+  const souPrestador = usuario?.id !== undefined && usuario.id === bico.prestadorId;
   const disponivel = bico.status === 'aberto' && bico.prazo >= hoje();
+  const podeAvaliar = bico.status === 'concluido' && (ehMeuBico || souPrestador);
 
   return (
     <View style={styles.tela}>
@@ -226,7 +269,45 @@ export default function DetalhesBicoScreen() {
       </ScrollView>
 
       <View style={[styles.rodape, { paddingBottom: insets.bottom + espacamentos.md }]}>
-        {ehMeuBico ? (
+        {podeAvaliar ? (
+          minhaAvaliacao ? (
+            <Label variante="legenda" style={styles.aviso}>
+              {`Bico concluído. Você avaliou com ${minhaAvaliacao} ${minhaAvaliacao === 1 ? 'estrela' : 'estrelas'}.`}
+            </Label>
+          ) : (
+            <>
+              <Label style={styles.avaliarTitulo}>
+                {ehMeuBico ? 'Como foi o serviço do prestador?' : 'Como foi trabalhar com o contratante?'}
+              </Label>
+              <View style={styles.estrelas} accessibilityRole="radiogroup">
+                {[1, 2, 3, 4, 5].map(n => (
+                  <Pressable
+                    key={n}
+                    onPress={() => setNotaEscolhida(n)}
+                    accessibilityRole="radio"
+                    accessibilityState={{ checked: notaEscolhida === n }}
+                    accessibilityLabel={`${n} ${n === 1 ? 'estrela' : 'estrelas'}`}
+                    hitSlop={6}>
+                    <Text style={[styles.estrela, n <= notaEscolhida && styles.estrelaAtiva]}>★</Text>
+                  </Pressable>
+                ))}
+              </View>
+              <Button
+                title="Enviar avaliação"
+                onPress={enviarAvaliacao}
+                carregando={enviando}
+                desabilitado={notaEscolhida === 0}
+              />
+            </>
+          )
+        ) : ehMeuBico && bico.status === 'em_andamento' ? (
+          <>
+            <Button title="Marcar como concluído" onPress={confirmarConclusao} carregando={enviando} />
+            <Label variante="legenda" style={styles.aviso}>
+              Depois de concluir, vocês dois poderão se avaliar.
+            </Label>
+          </>
+        ) : ehMeuBico ? (
           <Label variante="legenda" style={styles.aviso}>
             Este bico é seu. Quem demonstrar interesse aparece na lista acima.
           </Label>
@@ -239,7 +320,9 @@ export default function DetalhesBicoScreen() {
               desabilitado={!!meuInteresse || !disponivel || !usuario}
             />
             <Label variante="legenda" style={styles.aviso}>
-              Por segurança, os contatos só são liberados quando o interesse for aceito pelos dois.
+              {souPrestador
+                ? 'O contato do contratante já está liberado no chat.'
+                : 'Por segurança, os contatos só são liberados quando o interesse for aceito.'}
             </Label>
           </>
         )}
@@ -315,4 +398,8 @@ const styles = StyleSheet.create({
     gap: espacamentos.sm,
   },
   aviso: { textAlign: 'center' },
+  avaliarTitulo: { textAlign: 'center', fontWeight: '600' },
+  estrelas: { flexDirection: 'row', justifyContent: 'center', gap: espacamentos.md },
+  estrela: { fontSize: 40, color: cores.borda },
+  estrelaAtiva: { color: '#F2A900' },
 });

@@ -30,20 +30,21 @@ tempo e renda entre si.
 | Contratante aceita um interessado | ✅ | ✅ |
 | Chat entre contratante e prestador | ✅ | ✅ |
 | Perfil com estrelas e histórico | ✅ | ✅ |
-| Concluir serviço e avaliar | ❌ | ❌ |
+| Concluir serviço e avaliar com estrelas | ✅ | ✅ |
+| Contato liberado depois do aceite (no chat) | ✅ | ✅ |
 
-✅ pronto · ❌ não feito
+✅ pronto
 
 **Importante:** o app inteiro usa o back-end, então ele precisa estar ligado (Passo 5).
 Veja [Como o app fala com a API](#como-o-app-fala-com-a-api).
 
 ### Regra de privacidade (LGPD)
 
-O contato (e-mail e telefone) de um estudante só pode ficar visível para o outro depois
-que o contratante aceita o interesse. Antes disso, cada um vê apenas o perfil público
-(nome, curso, estrelas e histórico). A regra já está no banco (`contato_liberado()`),
-mas a rota de contato ainda não existe: hoje nenhuma tela mostra e-mail ou telefone, e
-a conversa acontece pelo chat do app.
+O contato (e-mail e telefone) de um estudante só fica visível para o outro depois que o
+contratante aceita o interesse: ele aparece no topo da conversa, no chat. Antes disso,
+cada um vê apenas o perfil público (nome, curso, estrelas e histórico). A regra fica no
+banco (`contato_liberado()`) e a API (`GET /usuarios/:id/contato`) responde 403 a quem
+ainda não tem esse direito.
 
 ## Tecnologias
 
@@ -306,8 +307,9 @@ peergo/
 ## Próximos passos
 
 1. Chat em tempo real: hoje as mensagens novas só aparecem ao reabrir a conversa.
-2. Rota de contato (`GET /usuarios/:id/contato`) e categorias vindas do banco (`GET /categorias`).
-3. Concluir serviço e avaliar com estrelas.
+2. Categorias vindas do banco (`GET /categorias`) e as categorias finais (as do Figma são
+   diferentes das atuais).
+3. Uma tela "Meus bicos": hoje um bico aceito sai do mural e é aberto pelo chat (toque no
+   título do bico no topo da conversa).
 4. Aplicar o fundo em degradê nas telas que faltam (detalhes, perfil público e chat).
-5. Decidir as categorias finais (as do Figma são diferentes das atuais).
-6. Antes de publicar na loja: trocar o pacote Android `com.anonymous.peergo`.
+5. Antes de publicar na loja: trocar o pacote Android `com.anonymous.peergo`.

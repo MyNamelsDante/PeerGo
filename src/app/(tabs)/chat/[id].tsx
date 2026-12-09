@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -6,6 +6,7 @@ import {
   FlatList,
   KeyboardAvoidingView,
   Platform,
+  Pressable,
   StyleSheet,
   Text,
   View,
@@ -15,14 +16,16 @@ import { Button } from '../../../components/atoms/Button';
 import { Input } from '../../../components/atoms/Input';
 import { Label } from '../../../components/atoms/Label';
 import { obterSessao, type Usuario } from '../../../services/auth';
-import { obterBico, obterPerfil } from '../../../services/bicos';
+import { obterBico, obterContato, obterPerfil, type Contato } from '../../../services/bicos';
 import { enviarMensagem, obterConversa, outroParticipante } from '../../../services/chat';
 import { cores, espacamentos, raios, tipografia } from '../../../theme';
 import type { Bico, Conversa, Mensagem, PerfilPublico } from '../../../types';
 
 export default function ConversaScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
   const listaRef = useRef<FlatList<Mensagem>>(null);
+  const [contato, setContato] = useState<Contato | null>(null);
 
   const [usuario, setUsuario] = useState<Usuario | null>(null);
   const [conversa, setConversa] = useState<Conversa | null>(null);
@@ -49,13 +52,16 @@ export default function ConversaScreen() {
       setMensagens(dadosConversa?.mensagens ?? []);
 
       if (sessao && dadosConversa) {
-        const [perfil, dadosBico] = await Promise.all([
-          obterPerfil(outroParticipante(dadosConversa, sessao.id)),
+        const outro = outroParticipante(dadosConversa, sessao.id);
+        const [perfil, dadosBico, dadosContato] = await Promise.all([
+          obterPerfil(outro),
           obterBico(dadosConversa.bicoId),
+          obterContato(outro), // liberado porque a conversa só existe depois do aceite
         ]);
         if (!ativo) return;
         setContraparte(perfil);
         setBico(dadosBico);
+        setContato(dadosContato);
       }
     })()
       .catch(e => {
@@ -138,14 +144,21 @@ export default function ConversaScreen() {
       {cabecalho}
 
       {bico && (
-        <View style={styles.faixa}>
+        <Pressable
+          onPress={() => router.push({ pathname: '/bico/[id]', params: { id: bico.id } })}
+          accessibilityRole="button"
+          accessibilityLabel={`Ver o bico ${bico.titulo}`}
+          style={({ pressed }) => [styles.faixa, pressed && styles.faixaPressionada]}>
           <Text style={styles.faixaTitulo} numberOfLines={1}>
-            {bico.titulo}
+            {`${bico.titulo}  ›`}
           </Text>
-          <Text style={styles.faixaAviso}>
-            Combinem os detalhes por aqui. Contatos só são liberados quando o interesse for aceito pelos dois.
-          </Text>
-        </View>
+          {contato ? (
+            <Text style={styles.faixaContato} selectable>
+              {`Contato liberado: ${contato.email}${contato.telefone ? ` · ${contato.telefone}` : ''}`}
+            </Text>
+          ) : null}
+          <Text style={styles.faixaAviso}>Toque para ver o bico, concluir e avaliar.</Text>
+        </Pressable>
       )}
 
       <FlatList
@@ -209,6 +222,8 @@ const styles = StyleSheet.create({
   },
   faixaTitulo: { fontSize: tipografia.legenda, fontWeight: '700', color: cores.primaria },
   faixaAviso: { fontSize: 12, color: cores.textoSecundario },
+  faixaContato: { fontSize: tipografia.legenda, color: cores.texto },
+  faixaPressionada: { opacity: 0.85 },
   lista: { flexGrow: 1, padding: espacamentos.md, gap: espacamentos.sm },
   vazio: { alignItems: 'center', marginTop: espacamentos.xl },
   balao: {

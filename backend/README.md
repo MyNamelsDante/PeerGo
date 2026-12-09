@@ -88,7 +88,7 @@ src/
   rotas/
     auth.ts       /auth/cadastro, /auth/login, /auth/eu
     bicos.ts      /bicos e os interesses (/bicos/:id/interesses, /interessados, /aceitar)
-    usuarios.ts   /usuarios/:id e /usuarios/:id/historico (perfil público)
+    usuarios.ts   /usuarios/:id, /historico e /contato (perfil público e contato após o aceite)
     conversas.ts  /conversas e /conversas/:id/mensagens (chat)
 ```
 
@@ -109,17 +109,19 @@ prontas para o app mostrar.
 | `POST /auth/login` | devolve `{ token, usuario }` |
 | `GET /auth/eu` | devolve o usuário do token |
 | `GET /bicos?categoria=` | mural: bicos abertos e dentro do prazo, mais recentes primeiro |
-| `GET /bicos/:id` | detalhe do bico, com `interessados` e `meuInteresse` |
+| `GET /bicos/:id` | detalhe do bico, com `interessados`, `meuInteresse` e `minhaAvaliacao` |
 | `POST /bicos` | publica um bico (o contratante vem do token) |
 | `POST /bicos/:id/interesses` | "Tenho interesse" (não vale no próprio bico nem em bico vencido) |
 | `GET /bicos/:id/interessados` | lista de interessados (só quem publicou) |
 | `POST /bicos/:id/aceitar` | aceita um interessado, recusa os outros e cria a conversa |
+| `POST /bicos/:id/concluir` | o contratante marca o bico em andamento como concluído |
+| `POST /bicos/:id/avaliacoes` | contratante e prestador avaliam um ao outro (1 a 5), uma vez cada |
 | `GET /usuarios/:id` | perfil público (sem e-mail nem telefone) |
+| `GET /usuarios/:id/contato` | e-mail e telefone, só depois do aceite (senão 403) |
 | `GET /usuarios/:id/historico` | serviços concluídos como prestador, com a nota recebida |
 | `GET /conversas` | conversas de quem está logado, com a última mensagem |
 | `GET /conversas/:id` | conversa com todas as mensagens (só os participantes) |
 | `POST /conversas/:id/mensagens` | envia uma mensagem |
 
-Os detalhes de cada rota estão em `../database/API.md`. Ainda faltam: concluir e
-avaliar um bico, contato liberado após o aceite (`GET /usuarios/:id/contato`) e
+Os detalhes de cada rota estão em `../database/API.md`. Ainda falta a rota de
 categorias vindas do banco (`GET /categorias`).

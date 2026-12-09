@@ -93,6 +93,11 @@ const esquemaNovoBico = z.object({
     .refine(p => p >= hojeNoBrasil(), 'O prazo não pode estar no passado.'),
 });
 
+const esquemaAvaliacao = z.object({
+  nota: z.number().int('Escolha de 1 a 5 estrelas.').min(1, 'Escolha de 1 a 5 estrelas.').max(5, 'Escolha de 1 a 5 estrelas.'),
+  comentario: z.string().trim().max(500, 'O comentário pode ter no máximo 500 caracteres.').optional(),
+});
+
 const esquemaAceite = z.object({
   usuarioId: z.number().int().positive(),
 });
@@ -116,21 +121,83 @@ export async function rotasBicos(app: FastifyInstance) {
     return rows.map(paraBico);
   });
 
-  // GET /bicos/:id  ->  Bico + interessados (número) + meuInteresse
+  // GET /bicos/:id  ->  Bico + interessados (número) + meuInteresse + minhaAvaliacao
   app.get('/bicos/:id', async request => {
     const id = lerId(request.params, NAO_EXISTE);
-    const { rows } = await db.query<LinhaBico & { interessados: number; meuInteresse: string | null }>(
+    const { rows } = await db.query<
+      LinhaBico & { interessados: number; meuInteresse: string | null; minhaAvaliacao: number | null }
+    >(
       `SELECT ${COLUNAS_BICO},
               (SELECT count(*)::int FROM interesses i WHERE i.bico_id = b.id) AS interessados,
               (SELECT i.status FROM interesses i
-                WHERE i.bico_id = b.id AND i.usuario_id = $2)                 AS "meuInteresse"
+                WHERE i.bico_id = b.id AND i.usuario_id = $2)                 AS "meuInteresse",
+              (SELECT a.nota::int FROM avaliacoes a
+                WHERE a.bico_id = b.id AND a.avaliador_id = $2)               AS "minhaAvaliacao"
          FROM bicos b
         WHERE b.id = $1`,
       [id, request.usuarioId],
     );
     if (!rows[0]) throw new ErroApi(404, NAO_EXISTE);
-    const { interessados, meuInteresse, ...bico } = rows[0];
-    return { ...paraBico(bico), interessados, meuInteresse };
+    const { interessados, meuInteresse, minhaAvaliacao, ...bico } = rows[0];
+    return { ...paraBico(bico), interessados, meuInteresse, minhaAvaliacao };
+  });
+
+  // POST /bicos/:id/concluir  (só o contratante, bico em andamento)  ->  Bico
+  app.post('/bicos/:id/concluir', async request => {
+    const id = lerId(request.params, NAO_EXISTE);
+    const { rows } = await db.query<{ status: string; contratanteId: number }>(
+      'SELECT status, contratante_id::int AS "contratanteId" FROM bicos WHERE id = $1',
+      [id],
+    );
+    const bico = rows[0];
+    if (!bico) throw new ErroApi(404, NAO_EXISTE);
+    if (bico.contratanteId !== request.usuarioId) {
+      throw new ErroApi(403, 'Só quem publicou o bico pode marcá-lo como concluído.');
+    }
+    if (bico.status !== 'em_andamento') {
+      throw new ErroApi(409, 'Só dá para concluir um bico que está em andamento.');
+    }
+
+    const atualizado = await db.query<LinhaBico>(
+      `UPDATE bicos AS b SET status = 'concluido', concluido_em = now()
+        WHERE b.id = $1
+       RETURNING ${COLUNAS_BICO}`,
+      [id],
+    );
+    return paraBico(atualizado.rows[0]);
+  });
+
+  // POST /bicos/:id/avaliacoes  { nota, comentario? }  ->  201
+  // Contratante e prestador avaliam um ao outro, uma vez cada, depois de concluído.
+  app.post('/bicos/:id/avaliacoes', async (request, reply) => {
+    const id = lerId(request.params, NAO_EXISTE);
+    const { nota, comentario } = esquemaAvaliacao.parse(request.body);
+
+    const { rows } = await db.query<{ status: string; contratanteId: number; prestadorId: number | null }>(
+      `SELECT status, contratante_id::int AS "contratanteId", prestador_id::int AS "prestadorId"
+         FROM bicos WHERE id = $1`,
+      [id],
+    );
+    const bico = rows[0];
+    if (!bico) throw new ErroApi(404, NAO_EXISTE);
+
+    const eu = request.usuarioId;
+    const participa = eu === bico.contratanteId || eu === bico.prestadorId;
+    if (!participa || bico.prestadorId === null) {
+      throw new ErroApi(403, 'Só quem participou do bico pode avaliar.');
+    }
+    if (bico.status !== 'concluido') {
+      throw new ErroApi(409, 'O bico precisa estar concluído para ser avaliado.');
+    }
+
+    // Quem avalia é quem está logado; o avaliado é sempre a outra pessoa
+    const avaliado = eu === bico.contratanteId ? bico.prestadorId : bico.contratanteId;
+    await db.query(
+      `INSERT INTO avaliacoes (bico_id, avaliador_id, avaliado_id, nota, comentario)
+       VALUES ($1, $2, $3, $4, $5)`,
+      [id, eu, avaliado, nota, comentario || null],
+    );
+    return reply.status(201).send({ ok: true });
   });
 
   // POST /bicos  { titulo, descricao, categoria, valor, bairro, prazo }  ->  201 Bico

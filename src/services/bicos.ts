@@ -7,10 +7,11 @@ type FiltroBicos = {
   categoria?: CategoriaId | null;
 };
 
-// GET /bicos/:id devolve o bico com estes dois campos a mais
+// GET /bicos/:id devolve o bico com estes campos a mais
 type DetalheBico = Bico & {
   interessados: number;
   meuInteresse: StatusInteresse | null;
+  minhaAvaliacao: number | null; // nota que quem está logado já deu neste bico
 };
 
 // 404 vira "não existe" (null); os outros erros seguem para a tela mostrar
@@ -98,8 +99,41 @@ export async function contarInteressados(bicoId: string): Promise<number> {
   return detalhe?.interessados ?? 0;
 }
 
+// ---- Concluir e avaliar ----
+
+// O contratante marca o bico em andamento como concluído
+export async function concluirBico(bicoId: string): Promise<Bico> {
+  return api<Bico>(`/bicos/${encodeURIComponent(bicoId)}/concluir`, { metodo: 'POST' });
+}
+
+// Contratante e prestador avaliam um ao outro (1 a 5 estrelas), uma vez cada
+export async function avaliarBico(bicoId: string, nota: number, comentario?: string): Promise<void> {
+  await api(`/bicos/${encodeURIComponent(bicoId)}/avaliacoes`, {
+    metodo: 'POST',
+    corpo: { nota, ...(comentario?.trim() ? { comentario: comentario.trim() } : {}) },
+  });
+}
+
+// Nota que quem está logado já deu neste bico (null = ainda não avaliou)
+export async function obterMinhaAvaliacao(bicoId: string): Promise<number | null> {
+  const detalhe = await obterDetalhe(bicoId);
+  return detalhe?.minhaAvaliacao ?? null;
+}
+
 // ---- Perfis ----
 
 export async function obterPerfil(id: number): Promise<PerfilPublico | null> {
   return ouNulo(api<PerfilPublico>(`/usuarios/${id}`));
+}
+
+export type Contato = { email: string; telefone: string | null };
+
+// LGPD: o contato só vem depois que o interesse foi aceito. Antes disso, null.
+export async function obterContato(usuarioId: number): Promise<Contato | null> {
+  try {
+    return await api<Contato>(`/usuarios/${usuarioId}/contato`);
+  } catch (e) {
+    if (e instanceof ErroApi && (e.status === 403 || e.status === 404)) return null;
+    throw e;
+  }
 }

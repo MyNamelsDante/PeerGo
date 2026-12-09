@@ -47,13 +47,14 @@ As rotas marcadas com *(novo)* ainda **não foram implementadas** no back-end.
 | `obterMeuInteresse(id)` | `GET /bicos/:id` → campo `meuInteresse` | logado | `'pendente' \| 'aceito' \| 'recusado' \| null` |
 | `listarInteressados(id)` | `GET /bicos/:id/interessados` | só o contratante | `[{ bicoId, usuarioId, status, criadoEm, perfil }]` |
 | `aceitarInteresse(id, usuarioId)` | `POST /bicos/:id/aceitar` `{ usuarioId }` | só o contratante, bico aberto | `200 { conversaId }` |
-| *(novo)* concluir | `POST /bicos/:id/concluir` | só o contratante, bico em andamento | `200 Bico` |
-| *(novo)* avaliar | `POST /bicos/:id/avaliacoes` `{ nota, comentario? }` | contratante ou prestador, bico concluído | `201` |
+| `concluirBico(id)` | `POST /bicos/:id/concluir` | só o contratante, bico em andamento | `200 Bico` |
+| `avaliarBico(id, nota, comentario?)` | `POST /bicos/:id/avaliacoes` `{ nota, comentario? }` | contratante ou prestador, bico concluído, uma vez cada | `201` |
+| `obterMinhaAvaliacao(id)` | `GET /bicos/:id` → campo `minhaAvaliacao` | logado | nota já dada ou `null` |
 
 **Corpo de `POST /bicos`:** `{ titulo, descricao, categoria, valor, bairro, prazo }`,
 igual ao tipo `NovoBico`. O `contratanteId` vem do token.
 
-**`GET /bicos/:id`** pode devolver o bico já com `interessados` e `meuInteresse`.
+**`GET /bicos/:id`** devolve o bico já com `interessados`, `meuInteresse` e `minhaAvaliacao`.
 Assim o app faz uma chamada só na tela de detalhes.
 
 **Aceitar precisa ser uma transação**, para não deixar dados pela metade:
@@ -82,7 +83,7 @@ COMMIT;
 |---|---|---|
 | `obterPerfil(id)` | `GET /usuarios/:id` | `PerfilPublico` (view `perfis_publicos`) |
 | `listarHistorico(id)` | `GET /usuarios/:id/historico` | `Bico[]` concluídos em que ele foi prestador, com a nota recebida |
-| *(novo)* contato | `GET /usuarios/:id/contato` | `{ email, telefone }` ou `403` |
+| `obterContato(id)` | `GET /usuarios/:id/contato` | `{ email, telefone }` ou `403` (o app mostra no chat) |
 
 **LGPD:** `GET /usuarios/:id/contato` só responde se
 `SELECT contato_liberado(:usuarioDoToken, :id)` for verdadeiro, ou seja, se já existir
