@@ -228,7 +228,7 @@ export default function DetalhesBicoScreen() {
       <View style={[styles.rodape, { paddingBottom: insets.bottom + espacamentos.md }]}>
         {ehMeuBico ? (
           <Label variante="legenda" style={styles.aviso}>
-            Este bico é seu. Você será avisado quando alguém demonstrar interesse.
+            Este bico é seu. Quem demonstrar interesse aparece na lista acima.
           </Label>
         ) : (
           <>
