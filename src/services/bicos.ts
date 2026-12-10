@@ -30,6 +30,16 @@ export async function listarBicos({ categoria }: FiltroBicos = {}): Promise<Bico
   return api<Bico[]>(`/bicos${filtro}`);
 }
 
+export type MeusBicos = {
+  publicados: (Bico & { interessados: number })[]; // bicos que eu criei
+  trabalhos: (Bico & { meuInteresse: StatusInteresse | null })[]; // bicos em que me candidatei
+};
+
+// Bicos de quem está logado, em todos os status (tela "Meus bicos")
+export async function listarMeusBicos(): Promise<MeusBicos> {
+  return api<MeusBicos>('/bicos/meus');
+}
+
 // Serviços concluídos por um prestador, do mais recente para o mais antigo
 export async function listarHistorico(prestadorId: number): Promise<Bico[]> {
   return api<Bico[]>(`/usuarios/${prestadorId}/historico`);

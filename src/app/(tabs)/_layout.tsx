@@ -26,6 +26,13 @@ export default function TabsLayout() {
         }}
       />
       <Tabs.Screen
+        name="meus"
+        options={{
+          title: 'Meus bicos',
+          tabBarIcon: icone({ ios: 'list.bullet.rectangle', android: 'work', web: 'work' }),
+        }}
+      />
+      <Tabs.Screen
         name="chat"
         options={{
           title: 'Chat',

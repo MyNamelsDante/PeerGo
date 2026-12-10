@@ -109,6 +109,7 @@ prontas para o app mostrar.
 | `POST /auth/login` | devolve `{ token, usuario }` |
 | `GET /auth/eu` | devolve o usuário do token |
 | `GET /bicos?categoria=` | mural: bicos abertos e dentro do prazo, mais recentes primeiro |
+| `GET /bicos/meus` | tela "Meus bicos": os que publiquei e os que vou fazer, em todos os status |
 | `GET /bicos/:id` | detalhe do bico, com `interessados`, `meuInteresse` e `minhaAvaliacao` |
 | `POST /bicos` | publica um bico (o contratante vem do token) |
 | `POST /bicos/:id/interesses` | "Tenho interesse" (não vale no próprio bico nem em bico vencido) |

@@ -121,6 +121,36 @@ export async function rotasBicos(app: FastifyInstance) {
     return rows.map(paraBico);
   });
 
+  // GET /bicos/meus  ->  { publicados, trabalhos } de quem está logado (todos os status)
+  //   publicados: bicos que eu criei, com o número de interessados
+  //   trabalhos:  bicos de outras pessoas em que demonstrei interesse ou que fui aceito para fazer
+  app.get('/bicos/meus', async request => {
+    const eu = request.usuarioId;
+    const [publicados, trabalhos] = await Promise.all([
+      db.query<LinhaBico & { interessados: number }>(
+        `SELECT ${COLUNAS_BICO},
+                (SELECT count(*)::int FROM interesses i WHERE i.bico_id = b.id) AS interessados
+           FROM bicos b
+          WHERE b.contratante_id = $1
+          ORDER BY b.criado_em DESC`,
+        [eu],
+      ),
+      db.query<LinhaBico & { meuInteresse: string | null }>(
+        `SELECT ${COLUNAS_BICO}, i.status AS "meuInteresse"
+           FROM bicos b
+           LEFT JOIN interesses i ON i.bico_id = b.id AND i.usuario_id = $1
+          WHERE b.contratante_id <> $1
+            AND (b.prestador_id = $1 OR i.usuario_id IS NOT NULL)
+          ORDER BY b.criado_em DESC`,
+        [eu],
+      ),
+    ]);
+    return {
+      publicados: publicados.rows.map(({ interessados, ...b }) => ({ ...paraBico(b), interessados })),
+      trabalhos: trabalhos.rows.map(({ meuInteresse, ...b }) => ({ ...paraBico(b), meuInteresse })),
+    };
+  });
+
   // GET /bicos/:id  ->  Bico + interessados (número) + meuInteresse + minhaAvaliacao
   app.get('/bicos/:id', async request => {
     const id = lerId(request.params, NAO_EXISTE);

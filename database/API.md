@@ -39,6 +39,7 @@ As rotas marcadas com *(novo)* ainda **não foram implementadas** no back-end.
 | Função no app | Rota | Quem pode | Resposta |
 |---|---|---|---|
 | `listarBicos({ categoria })` | `GET /bicos?categoria=pets` | logado | `Bico[]` só abertos e dentro do prazo, mais recentes primeiro |
+| `listarMeusBicos()` | `GET /bicos/meus` | logado | `{ publicados, trabalhos }`: bicos que criei (com `interessados`) e bicos em que me candidatei (com `meuInteresse`), todos os status |
 | `obterBico(id)` | `GET /bicos/:id` | logado | `Bico` |
 | `criarBico(dados)` | `POST /bicos` | logado | `201 Bico` |
 | `contarInteressados(id)` | `GET /bicos/:id` → campo `interessados` | logado | número |
