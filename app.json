@@ -63,7 +63,15 @@
           "locationWhenInUsePermission": "O PeerGo usa sua localização para mostrar bicos perto de você."
         }
       ],
-      "expo-notifications"
+      "expo-notifications",
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "usesCleartextTraffic": true
+          }
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,

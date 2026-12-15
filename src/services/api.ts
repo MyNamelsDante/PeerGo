@@ -1,13 +1,43 @@
 import { router } from 'expo-router';
 import { Platform } from 'react-native';
 
-import { obterToken, removerToken } from './storage';
+import { obterLocal, obterToken, removerToken, salvarLocal } from './storage';
 
 // Endereço da API. Pode ser trocado criando um arquivo .env na raiz com
 // EXPO_PUBLIC_API_URL=http://SEU_IP:3333 (ex.: para testar num celular de verdade).
 // No emulador Android, 10.0.2.2 é o "localhost" do computador.
-const ENDERECO_PADRAO = Platform.OS === 'android' ? 'http://10.0.2.2:3333' : 'http://localhost:3333';
-export const API_URL = process.env.EXPO_PUBLIC_API_URL ?? ENDERECO_PADRAO;
+// Na tela de login também dá para trocar o endereço sem gerar o app de novo
+// (útil para apresentar em outra rede, onde o IP do computador muda).
+const ENDERECO_PADRAO =
+  process.env.EXPO_PUBLIC_API_URL ??
+  (Platform.OS === 'android' ? 'http://10.0.2.2:3333' : 'http://localhost:3333');
+const CHAVE_SERVIDOR = 'api_servidor';
+const PORTA_PADRAO = 3333;
+
+let enderecoAtual: string | null = null;
+
+export async function obterEnderecoApi(): Promise<string> {
+  if (enderecoAtual === null) {
+    enderecoAtual = (await obterLocal<string>(CHAVE_SERVIDOR)) ?? ENDERECO_PADRAO;
+  }
+  return enderecoAtual;
+}
+
+// Aceita "192.168.0.10", "192.168.0.10:3333" ou "http://192.168.0.10:3333"
+export function normalizarEndereco(texto: string): string {
+  let endereco = texto.trim().replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(endereco)) endereco = `http://${endereco}`;
+  const semProtocolo = endereco.replace(/^https?:\/\//i, '');
+  if (!/:\d+$/.test(semProtocolo)) endereco = `${endereco}:${PORTA_PADRAO}`;
+  return endereco;
+}
+
+export async function salvarEnderecoApi(texto: string): Promise<string> {
+  const endereco = normalizarEndereco(texto);
+  await salvarLocal(CHAVE_SERVIDOR, endereco);
+  enderecoAtual = endereco;
+  return endereco;
+}
 
 const TEMPO_LIMITE_MS = 10000;
 
@@ -44,9 +74,10 @@ export async function api<T>(caminho: string, opcoes: Opcoes = {}): Promise<T> {
   const controle = new AbortController();
   const cronometro = setTimeout(() => controle.abort(), TEMPO_LIMITE_MS);
 
+  const enderecoApi = await obterEnderecoApi();
   let resposta: Response;
   try {
-    resposta = await fetch(`${API_URL}${caminho}`, {
+    resposta = await fetch(`${enderecoApi}${caminho}`, {
       method: metodo,
       headers: cabecalhos,
       body: corpo === undefined ? undefined : JSON.stringify(corpo),
